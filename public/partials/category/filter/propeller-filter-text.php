@@ -15,22 +15,27 @@ if (count($attr_lang))
 else
     $attr_description = $filter->attributeDescription->descriptions[0]->value;
 
+// The number shown in brackets: count, or countActive when this filter is the
+// active one (or when count is 0). Same rule as FilterController::filter_total().
+$is_active_filter = isset($_REQUEST['active_filter']) && $_REQUEST['active_filter'] == $filter->attributeDescription->name;
+
+$option_count = function ($vals) use ($is_active_filter) {
+    if ($is_active_filter) {
+        if ($vals->countActive > 0)
+            return $vals->countActive;
+    }
+    else if ($vals->count == 0 && $vals->countActive > 0)
+        return $vals->countActive;
+
+    return $vals->count;
+};
+
 $has_valid_options = false;
 if (!empty($filter->textFilters)) {
     foreach ($filter->textFilters as $vals) {
-        if ($vals->value != '') {
-            $count = $vals->count;
-
-            if (isset($_REQUEST['active_filter']) && $_REQUEST['active_filter'] == $filter->attributeDescription->name) {
-                if ($vals->countActive > 0)
-                    $count = $vals->countActive;
-            } else if ($vals->count == 0 && $vals->countActive > 0)
-                $count = $vals->countActive;
-
-            if ($count > 0) {
-                $has_valid_options = true;
-                break;
-            }
+        if ($vals->value != '' && $option_count($vals) > 0) {
+            $has_valid_options = true;
+            break;
         }
     }
 }
@@ -39,8 +44,12 @@ if (!$has_valid_options) {
     return;
 }
 
+$is_enum = isset($filter->type) && $filter->type === 'ENUM'
+    && isset($filter->attributeDescription->valuesetId)
+    && (int) $filter->attributeDescription->valuesetId > 0;
+
 ?>
-<div class="filter" id="<?php echo esc_attr($filter->id); ?>">
+<div class="filter" id="<?php echo esc_attr($filter->id); ?>"<?php if ($is_enum) : ?> data-filter-type="ENUM" data-valueset-id="<?php echo esc_attr((string) (int) $filter->attributeDescription->valuesetId); ?>"<?php endif; ?>>
     <button class="btn-filter" type="button" href="#filtersForm_<?php echo esc_attr($filter->id); ?>" data-bs-toggle="collapse" aria-expanded="<?php echo esc_attr($expanded ? 'true' : 'false'); ?>" aria-controls="filterForm_<?php echo esc_attr($filter->id); ?>">
         <span><?php echo esc_html($attr_description); ?></span>
     </button>
@@ -52,14 +61,21 @@ if (!$has_valid_options) {
             <input type="hidden" name="action" value="<?php echo esc_attr($this->action); ?>" />
 
             <?php
-            sort($filter->textFilters);
+            // Highest count first.
+            usort($filter->textFilters, function ($a, $b) use ($option_count) {
+                return $option_count($b) <=> $option_count($a);
+            });
+
             $type = $filter->type;
 
             foreach ($filter->textFilters as $vals) {
                 if ($vals->value != '') {
                     $checked = '';
-                    $count = $vals->count;
+                    $count = $option_count($vals);
                     $vals->value = trim($vals->value);
+
+                    if ($count == 0)
+                        continue;
 
                     if (isset($_REQUEST[$filter->attributeDescription->name])) {
 
@@ -69,24 +85,15 @@ if (!$has_valid_options) {
                             if (!is_array($filter_vals[$i]))
                                 $filter_vals[$i] = wp_unslash(rawurldecode($filter_vals[$i]));
                             else
-                                $filter_vals[$i] = wp_unslash(rawurldecode($filter_vals[$i][0]));
+                                $filter_vals[$i] = wp_unslash(rawurldecode($filter_vals[$i][0] ?? ''));
                         }
 
                         if (in_array($vals->value, $filter_vals)) {
                             $checked = 'checked';
                         }
                     }
-
-                    if (isset($_REQUEST['active_filter']) && $_REQUEST['active_filter'] == $filter->attributeDescription->name) {
-                        if ($vals->countActive > 0)
-                            $count = $vals->countActive;
-                    } else if ($vals->count == 0 && $vals->countActive > 0)
-                        $count = $vals->countActive;
-
-                    if ($count == 0)
-                        continue;
             ?>
-                    <div class="form-check ">
+                    <div class="form-check <?php echo $is_enum ? 'is-enum-pending' : ''; ?>">
                         <input
                             type="checkbox"
                             data-id="<?php echo esc_attr($filter->id); ?>"

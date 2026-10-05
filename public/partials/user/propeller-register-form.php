@@ -9,7 +9,7 @@ use Propeller\Includes\Enum\UserTypes;
     <div class="row">
         <div class="col-12 col-md-9 me-auto">
             <form name="register" class="form-handler register-form checkout-form validate" method="post">
-                <input type="hidden" name="action" value="do_register">
+                <input type="hidden" name="action" value="propel_do_register">
                 <input type="hidden" name="user_type" value="<?php echo esc_attr(UserTypes::CONTACT); ?>">
 
                 <?php if (SessionController::has('register_referrer')) { ?>
@@ -151,7 +151,7 @@ use Propeller\Includes\Enum\UserTypes;
 
                                     <?php
                                     $countries = propel_get_countries();
-                                    $selected = 'NL';
+                                    $selected = propel_get_home_country();
 
                                     if (isset($address->country) && !empty($address->country))
                                         $selected = $address->country;
@@ -221,7 +221,7 @@ use Propeller\Includes\Enum\UserTypes;
 
                                     <?php
                                     $countries = propel_get_countries();
-                                    $selected = 'NL';
+                                    $selected = propel_get_home_country();
 
                                     if (isset($address->country) && !empty($address->country))
                                         $selected = $address->country;

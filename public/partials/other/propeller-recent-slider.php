@@ -25,11 +25,17 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
             
     }
 ?>
-<script type="text/javascript">
-    if (typeof window.slider_recent_products == 'undefined')
-        window.slider_recent_products = [];
+<?php
+    // A full-page cache turns this off: these ids are the visitor's own browsing
+    // history, and printing them into a page that gets stored hands that history to
+    // everyone served the hit. The AJAX call reads the same cookie instead.
+    $js = "if(typeof window.slider_recent_products=='undefined')window.slider_recent_products=[];";
 
-    <?php foreach ($ids as $id) { ?>
-        window.slider_recent_products.push('<?php echo esc_attr($id); ?>');
-    <?php } ?>
-</script>
+    if ( apply_filters( 'propel_inline_recently_viewed', true ) ) {
+        foreach ($ids as $id) {
+            $js .= "window.slider_recent_products.push('" . esc_attr($id) . "');";
+        }
+    }
+
+    wp_print_inline_script_tag( $js );
+?>

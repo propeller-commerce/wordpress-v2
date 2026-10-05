@@ -25,6 +25,10 @@ class FavoriteAjaxController extends BaseAjaxController
     {
         $this->init_ajax();
 
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
+
         $data = $this->sanitize($_POST);
 
         $response = $this->favorite_obj->create_favorite_list($data);
@@ -45,6 +49,10 @@ class FavoriteAjaxController extends BaseAjaxController
     public function rename_favorite_list()
     {
         $this->init_ajax();
+
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
 
         $data = $this->sanitize($_POST);
 
@@ -77,6 +85,10 @@ class FavoriteAjaxController extends BaseAjaxController
     {
         $this->init_ajax();
 
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
+
         $data = $this->sanitize($_POST);
 
         $response = $this->favorite_obj->delete_favorite_list($data);
@@ -101,6 +113,10 @@ class FavoriteAjaxController extends BaseAjaxController
     {
         $this->init_ajax();
 
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
+
         $data = $this->sanitize($_POST);
 
         $update_list = isset($data['update_list']) && (int) $data['update_list'] == 1;
@@ -113,6 +129,10 @@ class FavoriteAjaxController extends BaseAjaxController
     public function delete_favorite()
     {
         $this->init_ajax();
+
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
 
         $data = $this->sanitize($_POST);
 
@@ -162,6 +182,10 @@ class FavoriteAjaxController extends BaseAjaxController
     {
         $this->init_ajax();
 
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
+
         $data = $this->sanitize($_POST);
 
         $content = $this->favorite_obj->reload_favorite_modal($data);
@@ -182,6 +206,10 @@ class FavoriteAjaxController extends BaseAjaxController
     public function get_favorite_list_page()
     {
         $this->init_ajax();
+
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
 
         $data = $this->sanitize($_POST);
 

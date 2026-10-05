@@ -16,7 +16,11 @@ class CategoryAjaxController extends BaseAjaxController {
 
     public function do_filter() {
         $this->init_ajax();
-        
+
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
+
 	    $data = $this->sanitize($_POST);
 
         unset($data['action']);

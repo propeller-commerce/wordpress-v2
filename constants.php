@@ -18,8 +18,40 @@ if (!defined('PROPELLER_CATALOG_DEPTH'))
 if (!defined('PROPELLER_SITEMAP_MAX_ITEMS'))
     define('PROPELLER_SITEMAP_MAX_ITEMS',                    50000);
 
-if (!defined('PROPELLER_ERROR_LOG'))
-    define('PROPELLER_ERROR_LOG',                           plugin_dir_path(__FILE__) . 'propel-errors.log');
+// The log must not live inside the plugin directory.
+//
+// Uploads is served by the web server too, though, and the log carries customer
+// names, addresses and request payloads. init_propel_log_file() drops an
+// .htaccess beside it, but that is a no-op on nginx, so the file name itself
+// carries an unguessable segment - that is the part that actually protects it.
+// get_option() is safe this early: wp_upload_dir() above already reads options.
+if (!defined('PROPELLER_ERROR_LOG')) {
+    $propel_uploads = wp_upload_dir(null, false);
+    $propel_log_key = get_option('propel_log_key');
+
+    if (!$propel_log_key) {
+        // Not wp_generate_password(): it lives in pluggable.php, which
+        // wp-settings.php loads *after* plugins, so it does not exist yet at this
+        // point in the boot. random_bytes() is core PHP and always available.
+        // Falling back rather than throwing - an exception here is a white screen.
+        try {
+            $propel_log_key = bin2hex(random_bytes(8));
+        } catch (Exception $propel_log_ex) {
+            $propel_log_key = substr(md5(__FILE__ . microtime()), 0, 16);
+        }
+
+        add_option('propel_log_key', $propel_log_key, '', false);
+    }
+
+    define('PROPELLER_ERROR_LOG',                       trailingslashit($propel_uploads['basedir']) . 'propeller-ecommerce/propel-errors-' . $propel_log_key . '.log');
+
+    unset($propel_uploads, $propel_log_key);
+}
+
+// Rotation threshold. A log this size is already unreadable; the point is to stop
+// a single file growing without bound on a shop that logs API errors all day.
+if (!defined('PROPELLER_LOG_MAX_SIZE'))
+    define('PROPELLER_LOG_MAX_SIZE',                    100 * MB_IN_BYTES);
 
 if (!defined('PROPELLER_MACHINES_DEPTH'))
     define('PROPELLER_MACHINES_DEPTH',                        5);
@@ -86,9 +118,12 @@ if (!defined('PROPELLER_DATE_FORMAT'))
 
 /* The following constants must not be overwritten at all costs */
 
-define('PROPELLER_VERSION',                 '1.0.0');
+define('PROPELLER_VERSION',                 '1.1.0');
 define('PROPELLER_PLUGIN_NAME',            'propeller-ecommerce-v2');
-define('PROPELLER_DB_VERSION',             0.6);
+// Keep in step with the highest includes/Migrations/migration_*.php. Note the
+// runner globs and float-casts those names, so 0.10 would sort before 0.2 and
+// cast equal to 0.1 - after 0.9 the next version must be 1.0, not 0.10.
+define('PROPELLER_DB_VERSION',             1.0);
 define('PROPELLER_DB_VERSION_OPTION',     'propel_db_version');
 
 define('PROPELLER_PLUGIN_DIR',             plugin_dir_path(__FILE__));
@@ -171,7 +206,6 @@ define('PROPELLER_NONCE_KEY_FRONTEND',                  'propeller_frontend');
 
 define('PROPELLER_GRECAPTCHA_VERIFY_URL',               'https://www.google.com/recaptcha/api/siteverify');
 
-define('PROPELLER_PDP_BEHAVIOR',                        'propeller_pdp_behavior');
 
 define('PROPELLER_QUERY_REQUEST',                       'propeller_query_request');
 /**********************************************************************/

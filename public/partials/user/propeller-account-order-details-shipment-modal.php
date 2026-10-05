@@ -1,7 +1,7 @@
 <?php
-if ( ! defined( 'ABSPATH' ) ) exit; ?>
+if (! defined('ABSPATH')) exit; ?>
 <div id="shipment_details" class="propeller-add-to-basket-modal modal fade modal-fullscreen-sm-down" tabindex="-1" role="dialog" aria-labelledby="shipment_details_label">
-    <div class="modal-dialog modal-dialog modal-dialog-centered modal-dialog-scrollable" role="document">
+    <div class="modal-dialog modal-md modal-dialog-centered" role="document">
         <div class="modal-content">
             <div class="modal-header propel-modal-header">
                 <div id="propel_modal_add_favorite" class="modal-title">

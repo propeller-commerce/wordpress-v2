@@ -1,6 +1,5 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
-use Propeller\Includes\Enum\PdpNewWindow;
 
 if ($data->itemsFound > 0) {
     if ($data->page == 1)
@@ -25,13 +24,6 @@ if ($data->itemsFound > 0) {
         </div>
         <div class="col-auto me-auto catalog-result">
             <div class="catalog-result-count"><?php echo esc_html($nProductCountPerPrevPage); ?> - <?php echo esc_html($nProductCountPerCurrentPage); ?> <?php echo esc_html(__('from', 'propeller-ecommerce-v2')); ?> <span id="catalog_total"><?php echo esc_html($data->itemsFound); ?></span> <?php echo esc_html(__('results', 'propeller-ecommerce-v2')); ?></div>
-
-            <?php if (PROPELLER_PDP_NEW_TAB != PdpNewWindow::HIDDEN) { ?>
-                <div class="catalog-behavior mt-2">
-                    <input type="checkbox" id="pdp_new_tab" name="pdp_new_tab" value="1" <?php echo esc_html($obj->get_cookie(PROPELLER_PDP_BEHAVIOR) && $obj->get_cookie(PROPELLER_PDP_BEHAVIOR) === 'true' ? 'checked' : ''); ?> />
-                    <label for="pdp_new_tab"><?php echo esc_html(__('Open products in new tab', 'propeller-ecommerce-v2')); ?></label>
-                </div>
-            <?php } ?>
         </div>
 
         <?php require $obj->load_template('partials', '/other/propeller-offset-sort.php'); ?>
@@ -57,7 +49,7 @@ if ($data->itemsFound > 0) {
     </div>
 <?php } ?>
 
-<?php echo wp_kses_post(apply_filters('propel_selected_filters', $obj)); ?>
+<?php echo wp_kses_post(apply_filters('propel_selected_filters', $obj) ?? ''); ?>
 
 <?php if ($data->itemsFound == 0) { ?>
     <div class="row">

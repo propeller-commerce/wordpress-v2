@@ -112,26 +112,15 @@ class PropellerGa4
         if ($this->isGtmEnabled()) {    // GTM head script
             $gtm_key = esc_js((string)$this->getGtmKey());
 
-?><!-- Google Tag Manager HEAD -->
-            <script>
-                (function(w, d, s, l, i) {
-                    w[l] = w[l] || [];
-                    w[l].push({
-                        'gtm.start': new Date().getTime(),
-                        event: 'gtm.js'
-                    });
-                    var f = d.getElementsByTagName(s)[0],
-                        j = d.createElement(s),
-                        dl = l != 'dataLayer' ? '&l=' + l : '';
-                    j.async = true;
-                    j.src =
-                        'https://www.googletagmanager.com/gtm.js?id=' + i + dl;
-                    f.parentNode.insertBefore(j, f);
-                })(window, document, 'script', 'dataLayer', '<?php echo esc_js($gtm_key); ?>');
-            </script>
-            <!-- End Google Tag Manager --><?php
-                                        }
-                                    }
+            $gtm_js = "(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','" . $gtm_key . "');";
+
+            // Inline-only handle (src === false), so no URL carries the version -
+            // this is purely to satisfy the explicit-version requirement.
+            wp_register_script('google-gtm', false, [], PROPELLER_VERSION, false);
+            wp_enqueue_script('google-gtm');
+            wp_add_inline_script('google-gtm', $gtm_js);
+        }
+    }
 
                                     /**
                                      * Render GA4 & GTM body scripts
@@ -149,10 +138,13 @@ class PropellerGa4
 
                                             $src = "https://www.googletagmanager.com/gtag/js?id=" . esc_js($ga4_key);
 
-                                            // 1. Enqueue the external Google script
+                                            // Enqueue the external Google script
                                             wp_enqueue_script('google-gtag', $src, array(), null, false);
 
-                                            /* <script async src="https://www.googletagmanager.com/gtag/js?id=<?php echo esc_js( $ga4_key ); ?>"></script> */
+                                            // Add gtag initialization as inline script
+                                            $gtag_init_js = "window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','" . $ga4_key . "');";
+                                            wp_add_inline_script('google-gtag', $gtag_init_js);
+
                                             apply_filters('propel_gtm_init', $ga4_key);
                                         }
                                     }

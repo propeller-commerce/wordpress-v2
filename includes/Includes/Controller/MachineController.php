@@ -208,14 +208,14 @@ class MachineController extends BaseController
 
         $this->filters = new FilterController($this->attributes, [$this->data->sparePartProducts->minPrice, $this->data->sparePartProducts->maxPrice]);
         $this->filters->set_slug($slug);
-        $this->filters->set_action('do_machine');
+        $this->filters->set_action('propel_do_machine');
         $this->filters->set_prop('slug');
         $this->filters->set_liststyle($style);
 
         $this->pagename = PageController::get_slug(PageType::MACHINES_PAGE);
 
         $paging_data = $this->data;
-        $do_action = "do_machine";
+        $do_action = "propel_do_machine";
         $prop_name = "slug";
         $prop_value = $slug;
         $obid = "";

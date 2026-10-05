@@ -187,7 +187,10 @@
                     type: 'POST',
                     data: {
                         action: 'firebase_auth_callback',
-                        nonce: propellerFirebaseConfig.nonce,
+                        // window.newnonce is minted inside the Propeller session by
+                        // propel_get_nonce; the embedded config nonce is created at
+                        // page render, where a first-time visitor has no session yet.
+                        nonce: window.newnonce || propellerFirebaseConfig.nonce,
                         idToken: idToken,
                         email: result.user.email,
                         uid: result.user.uid,
@@ -204,7 +207,10 @@
                         type: 'POST',
                         data: {
                             action: 'firebase_store_token',
-                            nonce: propellerFirebaseConfig.nonce,
+                            // window.newnonce is minted inside the Propeller session by
+                        // propel_get_nonce; the embedded config nonce is created at
+                        // page render, where a first-time visitor has no session yet.
+                        nonce: window.newnonce || propellerFirebaseConfig.nonce,
                             refreshedToken: refreshedToken,
                             email: result.user.email,
                         }

@@ -28,7 +28,7 @@ $countries = propel_get_countries();
             <div class="row">
                 <div class="col-12 col-lg-8">
                     <div class="checkout-wrapper-steps">
-                        <?php echo esc_html(wp_kses_post(apply_filters('propel_checkout_step_1_info', $this->cart, $this))); ?>
+                        <?php echo esc_html(wp_kses_post(apply_filters('propel_checkout_step_1_info', $this->cart, $this) ?? '')); ?>
                     </div>
                     <div class="checkout-wrapper-steps">
                         <div class="row align-items-center">
@@ -111,7 +111,7 @@ $countries = propel_get_countries();
                             <div class="col-12">
                                 <?php if (SessionController::has(PROPELLER_DEFAULT_DELIVERY_ADDRESS_CHANGED) && SessionController::get(PROPELLER_DEFAULT_DELIVERY_ADDRESS_CHANGED) == true) { ?>
                                     <form name="checkout-delivery" class="form-handler checkout-form validate" method="post">
-                                        <input type="hidden" name="action" value="cart_step_2" />
+                                        <input type="hidden" name="action" value="propel_cart_step_2" />
                                         <input type="hidden" name="step" value="<?php echo esc_attr($slug); ?>" />
                                         <input type="hidden" name="next_step" value="3" />
 
@@ -131,10 +131,10 @@ $countries = propel_get_countries();
                             </div>
                         </div>
                     </div>
-                    <?php echo esc_html(wp_kses_post(apply_filters('propel_checkout_regular_step_2_other_steps', $this->cart, $this))); ?>
+                    <?php echo esc_html(wp_kses_post(apply_filters('propel_checkout_regular_step_2_other_steps', $this->cart, $this) ?? '')); ?>
                 </div>
 
-                <?php echo esc_html(wp_kses_post(apply_filters('propel_shopping_cart_totals', $this->cart, $this))); ?>
+                <?php echo esc_html(wp_kses_post(apply_filters('propel_shopping_cart_totals', $this->cart, $this) ?? '')); ?>
 
             </div>
         <?php } else {

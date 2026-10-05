@@ -19,6 +19,8 @@ foreach ($items as $item) {
                 <?php }
             if (isset($item->bonusitems) && count($item->bonusitems)) {
                 foreach ($item->bonusitems as $bonusItem) {
+                    if (!isset($bonusItem->product) || is_null($bonusItem->product))
+                        continue;
                     $bonusItem->product = new Product($bonusItem->product); ?>
 
                     <div class="order-bonus-item">
@@ -54,20 +56,27 @@ foreach ($items as $item) {
                     </div>
             <?php }
             } ?>
-            <?php if ($item->class == 'product' && $item->isBonus == 'Y') { ?>
+            <?php if ($item->class == 'product' && $item->isBonus == 'Y') {
+                $hasProduct = isset($item->product) && !is_null($item->product); ?>
                 <div class="order-bonus-item">
                     <div class="row g-0 align-items-start">
                         <div class="col-2 col-md-2 col-lg-1 px-4 order-bonus-image">
+                            <?php if ($hasProduct) { ?>
                             <a href="<?php echo esc_url($this->buildUrl(PageController::get_slug(PageType::PRODUCT_PAGE), $item->product->slug[0]->value,  $item->product->urlId)); ?>">
                                 <img class="img-fluid"
                                     loading="lazy"
                                     src="<?php echo esc_url($item->product->has_images() ? $item->product->images[0]->images[0]->url : $this->assets_url . '/img/no-image-card.webp'); ?>"
                                     alt="<?php echo esc_attr($item->product->name[0]->value); ?>">
                             </a>
+                            <?php } else { ?>
+                            <img class="img-fluid" loading="lazy"
+                                src="<?php echo esc_url($this->assets_url . '/img/no-image-card.webp'); ?>"
+                                alt="<?php echo esc_attr($item->name ?? ''); ?>">
+                            <?php } ?>
 
                         </div>
                         <div class="col-10 col-md-4 col-lg-5 pe-5 ps-0 order-bonus-description">
-                            <div class="order-bonus-productname"><a href="<?php echo esc_url($this->buildUrl(PageController::get_slug(PageType::PRODUCT_PAGE), $item->product->slug[0]->value, $item->product->urlId)); ?>"><?php echo esc_html($item->name); ?></a></div>
+                            <div class="order-bonus-productname"><?php if ($hasProduct) { ?><a href="<?php echo esc_url($this->buildUrl(PageController::get_slug(PageType::PRODUCT_PAGE), $item->product->slug[0]->value, $item->product->urlId)); ?>"><?php echo esc_html($item->name); ?></a><?php } else { echo esc_html($item->name); } ?></div>
                             <div class="order-bonus-productcode">
                                 <?php echo esc_html(__('SKU', 'propeller-ecommerce-v2')); ?>: <?php echo esc_html($item->sku); ?>
                             </div>

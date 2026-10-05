@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
             <div class="modal-body propel-modal-body">
                 <form name="delete-favorite-item-form" id="delete_favorite_item_form" class="delete-favorite-item-form form-horizontal form-handler modal-edit-form" method="post">
                     <input type="hidden" name="list_id" value="<?php echo esc_attr($list->id); ?>">
-                    <input type="hidden" name="action" value="delete_favorite">
+                    <input type="hidden" name="action" value="propel_delete_favorite">
                     <?php if ($product->class == ProductClass::Product) { ?>
                         <input type="hidden" name="product_id[]" value="<?php echo esc_attr($product->productId); ?>">
                     <?php } else { ?>

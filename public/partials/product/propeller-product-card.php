@@ -9,7 +9,14 @@ use Propeller\Includes\Enum\PageType;
 
 $user_prices = SessionController::get(PROPELLER_SPECIFIC_PRICES);
 
-$href_behavior = $obj->get_cookie(PROPELLER_PDP_BEHAVIOR) && $obj->get_cookie(PROPELLER_PDP_BEHAVIOR) == 'true' ? ' target="_blank"' : '';
+
+// Some products carry no price object at all. Fall back to the zeroes this card
+// has always rendered for them, rather than warning on every field below.
+if (!isset($product->price))
+    $product->price = (object) ['net' => 0, 'gross' => 0];
+
+if (!isset($product->priceData))
+    $product->priceData = (object) ['display' => '', 'suggested' => 0];
 
 ?>
 
@@ -32,7 +39,7 @@ $href_behavior = $obj->get_cookie(PROPELLER_PDP_BEHAVIOR) && $obj->get_cookie(PR
         </div>
         <div class="product-card-image">
 
-            <a class="propeller-product-card-link" href="<?php echo esc_url($obj->buildUrl(PageController::get_slug(PageType::PRODUCT_PAGE), $product->slug[0]->value, $product->urlId)); ?>" <?php echo esc_html($href_behavior); ?>>
+            <a class="propeller-product-card-link" href="<?php echo esc_url($obj->buildUrl(PageController::get_slug(PageType::PRODUCT_PAGE), $product->slug[0]->value, $product->urlId)); ?>">
                 <?php
                 if ($product->has_images()) { ?>
                     <img <?php if ($lazy_load_images) { ?>
@@ -58,7 +65,7 @@ $href_behavior = $obj->get_cookie(PROPELLER_PDP_BEHAVIOR) && $obj->get_cookie(PR
         <div class="product-code"><?php echo esc_html(__('SKU', 'propeller-ecommerce-v2')); ?>: <?php echo esc_html($product->sku); ?></div>
         <div class="product-name">
 
-            <a class="propeller-product-card-link" href="<?php echo esc_url($obj->buildUrl(PageController::get_slug(PageType::PRODUCT_PAGE), $product->slug[0]->value, $product->urlId)); ?>" <?php echo esc_html($href_behavior); ?>>
+            <a class="propeller-product-card-link" href="<?php echo esc_url($obj->buildUrl(PageController::get_slug(PageType::PRODUCT_PAGE), $product->slug[0]->value, $product->urlId)); ?>">
                 <?php echo esc_html($product->name[0]->value); ?>
             </a>
         </div>
@@ -122,7 +129,7 @@ $href_behavior = $obj->get_cookie(PROPELLER_PDP_BEHAVIOR) && $obj->get_cookie(PR
                                     $minQuantity = $product->unit;
                                 ?>
                                 <input type="hidden" name="product_id" value="<?php echo esc_attr($product->productId); ?>">
-                                <input type="hidden" name="action" value="cart_add_item">
+                                <input type="hidden" name="action" value="propel_cart_add_item">
                                 <div class="input-group product-quantity">
                                     <label class="visually-hidden" for="quantity-item-<?php echo esc_html($product->productId); ?>"><?php echo esc_html(__('Quantity', 'propeller-ecommerce-v2')); ?></label>
                                     <span class="input-group-text incr-decr">

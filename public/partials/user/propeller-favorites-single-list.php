@@ -20,40 +20,11 @@ use Propeller\Includes\Enum\PageType;
     </symbol>
 </svg>
 <div class="container-fluid px-0 propeller-account-wrapper propeller-favorites-wrapper">
-    <script type="application/ld+json">
-        {
-            "@context": "http://schema.org",
-            "@type": "BreadcrumbList",
-            "itemListElement": [{
-                    "@type": "ListItem",
-                    "position": 1,
-                    "item": {
-                        "@type": "Thing",
-                        "@id": "<?php echo esc_url(home_url()); ?>",
-                        "name": "<?php echo esc_attr(__("Home", "propeller-ecommerce-v2")); ?>"
-                    }
-                },
-                {
-                    "@type": "ListItem",
-                    "position": 2,
-                    "item": {
-                        "@type": "Thing",
-                        "@id": "<?php echo esc_url($this->buildUrl('', PageController::get_slug(PageType::MY_ACCOUNT_PAGE))); ?>",
-                        "name": "<?php echo esc_attr(__("My account", "propeller-ecommerce-v2")); ?>"
-                    }
-                },
-                {
-                    "@type": "ListItem",
-                    "position": 3,
-                    "item": {
-                        "@type": "Thing",
-                        "@id": "<?php echo esc_url($this->buildUrl('', PageController::get_slug(PageType::FAVORITES_PAGE))); ?>",
-                        "name": "<?php echo esc_attr(__("Favorites", "propeller-ecommerce-v2")); ?>
-                    }
-                }
-            ]
-        }
-    </script>
+    <?php propel_print_breadcrumb_jsonld([
+        ['url' => home_url(), 'name' => __("Home", "propeller-ecommerce-v2")],
+        ['url' => $this->buildUrl('', PageController::get_slug(PageType::MY_ACCOUNT_PAGE)), 'name' => __("My account", "propeller-ecommerce-v2")],
+        ['url' => $this->buildUrl('', PageController::get_slug(PageType::FAVORITES_PAGE)), 'name' => __("Favorites", "propeller-ecommerce-v2")],
+    ]); ?>
 
     <div class="row">
         <div class="col">
@@ -111,7 +82,7 @@ use Propeller\Includes\Enum\PageType;
                     <div class="col-6">
                         <div class="row justify-end">
                             <div class="col-3">
-                                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#renameList"> <svg fill="#2f99dd" height="20px" width="20px" version="1.1" id="Capa_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 306.637 306.637" xml:space="preserve">
+                                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#renameList"> <svg fill="currentColor" height="20px" width="20px" version="1.1" id="Capa_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 306.637 306.637" xml:space="preserve">
                                         <g>
                                             <g>
                                                 <path d="M12.809,238.52L0,306.637l68.118-12.809l184.277-184.277l-55.309-55.309L12.809,238.52z M60.79,279.943l-41.992,7.896 l7.896-41.992L197.086,75.455l34.096,34.096L60.79,279.943z" />
@@ -136,7 +107,7 @@ use Propeller\Includes\Enum\PageType;
                                     </svg> <?php echo esc_html(__('Rename', 'propeller-ecommerce-v2')); ?></button>
                             </div>
                             <div class="col-3">
-                                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#deleteList"><svg fill="#2f99dd" version="1.1" id="Capa_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="20px" height="20px" viewBox="0 0 41.336 41.336" xml:space="preserve">
+                                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#deleteList"><svg fill="currentColor" version="1.1" id="Capa_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="20px" height="20px" viewBox="0 0 41.336 41.336" xml:space="preserve">
                                         <g>
                                             <path d="M36.335,5.668h-8.167V1.5c0-0.828-0.672-1.5-1.5-1.5h-12c-0.828,0-1.5,0.672-1.5,1.5v4.168H5.001c-1.104,0-2,0.896-2,2 s0.896,2,2,2h2.001v29.168c0,1.381,1.119,2.5,2.5,2.5h22.332c1.381,0,2.5-1.119,2.5-2.5V9.668h2.001c1.104,0,2-0.896,2-2 S37.438,5.668,36.335,5.668z M14.168,35.67c0,0.828-0.672,1.5-1.5,1.5s-1.5-0.672-1.5-1.5v-21c0-0.828,0.672-1.5,1.5-1.5 s1.5,0.672,1.5,1.5V35.67z M22.168,35.67c0,0.828-0.672,1.5-1.5,1.5s-1.5-0.672-1.5-1.5v-21c0-0.828,0.672-1.5,1.5-1.5 s1.5,0.672,1.5,1.5V35.67z M25.168,5.668h-9V3h9V5.668z M30.168,35.67c0,0.828-0.672,1.5-1.5,1.5s-1.5-0.672-1.5-1.5v-21 c0-0.828,0.672-1.5,1.5-1.5s1.5,0.672,1.5,1.5V35.67z" />
                                         </g>
@@ -180,7 +151,7 @@ use Propeller\Includes\Enum\PageType;
                                 <div class="col-6 col-md-3 col-xl-2 mb-4 order-5">
                                     <form class="add-to-basket-form d-flex justify-content-end" name="add-product" method="post">
                                         <input type="hidden" name="product_id" value="">
-                                        <input type="hidden" name="action" value="cart_add_item">
+                                        <input type="hidden" name="action" value="propel_cart_add_item">
                                         <div class="input-group product-quantity">
                                             <label class="visually-hidden" for="quantity-item-1"><?php echo esc_html(__('Quantity', 'propeller-ecommerce-v2')); ?></label>
                                             <input
@@ -204,7 +175,7 @@ use Propeller\Includes\Enum\PageType;
                                 <div class="col-1 d-flex align-items-center justify-content-end order-3 order-md-last">
                                     <!-- <form name="delete-product" method="post" class="delete-favorite-item-form"> -->
                                     <input type="hidden" name="item_id" value="">
-                                    <input type="hidden" name="action" value="favorite_delete_item">
+                                    <input type="hidden" name="action" value="propel_delete_favorite">
                                     <div class="input-group">
                                         <button class="btn-delete d-flex align-items-start align-items-md-center justify-content-end removeProductFavList" product-id="<?php echo esc_html($product->productId); ?>">
                                             <svg class="icon icon-delete" aria-hidden="true">
@@ -232,7 +203,7 @@ use Propeller\Includes\Enum\PageType;
                 </div>
                 <div id="optionsWrap" class="optionsWrap d-none">
                     <var id="result-container" class="result-container"></var>
-                    <input type="hidden" name="action" value="search">
+                    <input type="hidden" name="action" value="propel_search">
                     <div class="input-group">
                         <label for="term-1<?php echo esc_attr($search_id); ?>" class="visually-hidden"><?php echo esc_html(__('Search by product', 'propeller-ecommerce-v2')); ?></label>
                         <input

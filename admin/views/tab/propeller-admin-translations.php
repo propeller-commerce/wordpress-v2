@@ -67,7 +67,7 @@ if (isset($_REQUEST['file']) && !empty($_REQUEST['file']) && isset($_REQUEST['op
                     </div>
                     <div class="col-12 col-md-6 mb-4">
                         <form method="POST" class="propel-admin-form propel-translation-form h-100" action="<?php echo esc_url(admin_url('admin.php')); ?>" id="create_translations_form">
-                            <input type="hidden" name="action" value="create_translations_file">
+                            <input type="hidden" name="action" value="propel_create_translations_file">
                             <input type="hidden" name="page" value="propeller-translations">
                             <div class="d-flex align-items-center mb-2">
                                 <div class="icon">
@@ -145,8 +145,8 @@ if (isset($_REQUEST['file']) && !empty($_REQUEST['file']) && isset($_REQUEST['op
                 </div>
             </div>
             <form method="POST" class="propel-admin-form propel-translation-form mt-4" action="#" id="propel_translations_form">
-                <input type="hidden" name="action" value="save_translations" />
-                <input type="hidden" name="po_file" value="<?php echo isset($_REQUEST['file']) && !empty($_REQUEST['file']) ? esc_attr($_REQUEST['file']) : ''; ?>" />
+                <input type="hidden" name="action" value="propel_save_translations" />
+                <input type="hidden" name="po_file" value="<?php echo isset($_REQUEST['file']) && !empty($_REQUEST['file']) ? esc_attr(sanitize_text_field(wp_unslash($_REQUEST['file']))) : ''; ?>" />
 
                 <div class="row justify-content-between mb-2">
                     <div class="col-12 col-md">
@@ -229,7 +229,7 @@ if (isset($_REQUEST['file']) && !empty($_REQUEST['file']) && isset($_REQUEST['op
                         </div>
                         <div class="col col-md-3">
                             <button type="button" id="generate_translations_btn"
-                                data-po-file="<?php echo isset($_REQUEST['file']) && !empty($_REQUEST['file']) ? esc_attr($_REQUEST['file']) : '' ?>"
+                                data-po-file="<?php echo isset($_REQUEST['file']) && !empty($_REQUEST['file']) ? esc_attr(sanitize_text_field(wp_unslash($_REQUEST['file']))) : '' ?>"
                                 class="btn btn-success w-100 justify-content-center">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-upload me-2 h-5 w-5">
                                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>

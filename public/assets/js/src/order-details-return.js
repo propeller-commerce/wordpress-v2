@@ -73,7 +73,7 @@
                                     url: PropellerHelper.ajax_url,
                                     method: 'POST',
                                     data: {
-                                        action: 'delete_order_pdf',
+                                        action: 'propel_delete_order_pdf',
                                         filename: data.filename
                                     },
                                     success: function(data, msg, xhr) {},
@@ -122,7 +122,7 @@
                                     url: PropellerHelper.ajax_url,
                                     method: 'POST',
                                     data: {
-                                        action: 'delete_attachment',
+                                        action: 'propel_delete_attachment',
                                         filename: data.filename
                                     },
                                     success: function(data, msg, xhr) {},

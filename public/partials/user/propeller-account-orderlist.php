@@ -21,40 +21,11 @@ use Propeller\PropellerHelper;
     </symbol>
 </svg>
 <div class="container-fluid px-0 propeller-account-wrapper propeller-favorites-wrapper">
-    <script type="application/ld+json">
-        {
-            "@context": "http://schema.org",
-            "@type": "BreadcrumbList",
-            "itemListElement": [{
-                    "@type": "ListItem",
-                    "position": 1,
-                    "item": {
-                        "@type": "Thing",
-                        "@id": "<?php echo esc_url(home_url()); ?>",
-                        "name": "<?php echo esc_attr(__("Home", "propeller-ecommerce-v2")); ?>"
-                    }
-                },
-                {
-                    "@type": "ListItem",
-                    "position": 2,
-                    "item": {
-                        "@type": "Thing",
-                        "@id": "<?php echo esc_url($this->buildUrl('', PageController::get_slug(PageType::MY_ACCOUNT_PAGE))); ?>",
-                        "name": "<?php echo esc_attr(__("My account", "propeller-ecommerce-v2")); ?>"
-                    }
-                },
-                {
-                    "@type": "ListItem",
-                    "position": 3,
-                    "item": {
-                        "@type": "Thing",
-                        "@id": "<?php echo esc_url($this->buildUrl('', PageController::get_slug(PageType::ORDERLIST_PAGE))); ?>",
-                        "name": "<?php echo esc_attr(__("Order list", "propeller-ecommerce-v2")); ?>
-                    }
-                }
-            ]
-        }
-    </script>
+    <?php propel_print_breadcrumb_jsonld([
+        ['url' => home_url(), 'name' => __("Home", "propeller-ecommerce-v2")],
+        ['url' => $this->buildUrl('', PageController::get_slug(PageType::MY_ACCOUNT_PAGE)), 'name' => __("My account", "propeller-ecommerce-v2")],
+        ['url' => $this->buildUrl('', PageController::get_slug(PageType::ORDERLIST_PAGE)), 'name' => __("Order list", "propeller-ecommerce-v2")],
+    ]); ?>
 
     <div class="row">
         <div class="col">
@@ -134,7 +105,7 @@ use Propeller\PropellerHelper;
                         <div class="col-6 col-md-3 mb-4 order-5">
                             <form class="add-to-basket-form d-flex justify-content-end" name="add-product" method="post">
                                 <input type="hidden" name="product_id" value="">
-                                <input type="hidden" name="action" value="cart_add_item">
+                                <input type="hidden" name="action" value="propel_cart_add_item">
                                 <div class="input-group product-quantity">
                                     <label class="visually-hidden" for="quantity-item-1"><?php echo esc_html(__('Quantity', 'propeller-ecommerce-v2')); ?></label>
                                     <input
@@ -185,7 +156,7 @@ use Propeller\PropellerHelper;
                         <div class="col-6 col-md-3 mb-4 order-5">
                             <form class="add-to-basket-form d-flex justify-content-end" name="add-product" method="post">
                                 <input type="hidden" name="product_id" value="">
-                                <input type="hidden" name="action" value="cart_add_item">
+                                <input type="hidden" name="action" value="propel_cart_add_item">
                                 <div class="input-group product-quantity">
                                     <label class="visually-hidden" for="quantity-item-1"><?php echo esc_html(__('Quantity', 'propeller-ecommerce-v2')); ?></label>
                                     <input
@@ -236,7 +207,7 @@ use Propeller\PropellerHelper;
                         <div class="col-6 col-md-3 mb-4 order-5">
                             <form class="add-to-basket-form d-flex justify-content-end" name="add-product" method="post">
                                 <input type="hidden" name="product_id" value="">
-                                <input type="hidden" name="action" value="cart_add_item">
+                                <input type="hidden" name="action" value="propel_cart_add_item">
                                 <div class="input-group product-quantity">
                                     <label class="visually-hidden" for="quantity-item-1"><?php echo esc_html(__('Quantity', 'propeller-ecommerce-v2')); ?></label>
                                     <input
@@ -287,7 +258,7 @@ use Propeller\PropellerHelper;
                         <div class="col-6 col-md-3 mb-4 order-5">
                             <form class="add-to-basket-form d-flex justify-content-end" name="add-product" method="post">
                                 <input type="hidden" name="product_id" value="">
-                                <input type="hidden" name="action" value="cart_add_item">
+                                <input type="hidden" name="action" value="propel_cart_add_item">
                                 <div class="input-group product-quantity">
                                     <label class="visually-hidden" for="quantity-item-1"><?php echo esc_html(__('Quantity', 'propeller-ecommerce-v2')); ?></label>
                                     <input
@@ -338,7 +309,7 @@ use Propeller\PropellerHelper;
                         <div class="col-6 col-md-3 mb-4 order-5">
                             <form class="add-to-basket-form d-flex justify-content-end" name="add-product" method="post">
                                 <input type="hidden" name="product_id" value="">
-                                <input type="hidden" name="action" value="cart_add_item">
+                                <input type="hidden" name="action" value="propel_cart_add_item">
                                 <div class="input-group product-quantity">
                                     <label class="visually-hidden" for="quantity-item-1"><?php echo esc_html(__('Quantity', 'propeller-ecommerce-v2')); ?></label>
                                     <input
@@ -389,7 +360,7 @@ use Propeller\PropellerHelper;
                         <div class="col-6 col-md-3 mb-4 order-5">
                             <form class="add-to-basket-form d-flex justify-content-end" name="add-product" method="post">
                                 <input type="hidden" name="product_id" value="">
-                                <input type="hidden" name="action" value="cart_add_item">
+                                <input type="hidden" name="action" value="propel_cart_add_item">
                                 <div class="input-group product-quantity">
                                     <label class="visually-hidden" for="quantity-item-1"><?php echo esc_html(__('Quantity', 'propeller-ecommerce-v2')); ?></label>
                                     <input
@@ -440,7 +411,7 @@ use Propeller\PropellerHelper;
                         <div class="col-6 col-md-3 mb-4 order-5">
                             <form class="add-to-basket-form d-flex justify-content-end" name="add-product" method="post">
                                 <input type="hidden" name="product_id" value="">
-                                <input type="hidden" name="action" value="cart_add_item">
+                                <input type="hidden" name="action" value="propel_cart_add_item">
                                 <div class="input-group product-quantity">
                                     <label class="visually-hidden" for="quantity-item-1"><?php echo esc_html(__('Quantity', 'propeller-ecommerce-v2')); ?></label>
                                     <input
@@ -491,7 +462,7 @@ use Propeller\PropellerHelper;
                         <div class="col-6 col-md-3 mb-4 order-5">
                             <form class="add-to-basket-form d-flex justify-content-end" name="add-product" method="post">
                                 <input type="hidden" name="product_id" value="">
-                                <input type="hidden" name="action" value="cart_add_item">
+                                <input type="hidden" name="action" value="propel_cart_add_item">
                                 <div class="input-group product-quantity">
                                     <label class="visually-hidden" for="quantity-item-1"><?php echo esc_html(__('Quantity', 'propeller-ecommerce-v2')); ?></label>
                                     <input

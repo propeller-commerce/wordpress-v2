@@ -6,6 +6,14 @@ use Propeller\PropellerHelper;
 
 $user_prices = SessionController::get(PROPELLER_SPECIFIC_PRICES);
 
+// Some products carry no price object at all. Fall back to the zeroes this
+// template has always rendered for them.
+if (!isset($product->price))
+    $product->price = (object) ['net' => 0, 'gross' => 0];
+
+if (!isset($product->priceData))
+    $product->priceData = (object) ['display' => '', 'suggested' => 0];
+
 ?>
 <div class="row g-0 align-items-end product-price-details">
     <div class="col-auto">

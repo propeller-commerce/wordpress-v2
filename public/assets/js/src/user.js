@@ -81,7 +81,7 @@
                 method: 'POST',
                 loading: modal_content,
                 data: {
-                    action: 'preview_authorization_request',
+                    action: 'propel_preview_authorization_request',
                     cart_id: $(event.relatedTarget).data('cart')
                 },
                 success: function (data, msg, xhr) {
@@ -123,7 +123,7 @@
                 method: 'POST',
                 loading: $('#delete_purchase_authorization').find('.modal-content'),
                 data: {
-                    action: 'delete_authorization_request',
+                    action: 'propel_delete_authorization_request',
                     cart_id: cart_id
                 },
                 success: function (data, msg, xhr) {
@@ -148,7 +148,7 @@
                 method: 'POST',
                 loading: $('#accept_purchase_authorization').find('.modal-content'),
                 data: {
-                    action: 'accept_authorization_request',
+                    action: 'propel_accept_authorization_request',
                     cart_id: $(this).data('cart')
                 },
                 success: function (data, msg, xhr) {
@@ -359,7 +359,7 @@
 
             var $button = $(this);
             var form_data = {
-                action: 'delete_contact_login',
+                action: 'propel_delete_contact_login',
                 contact_id: $button.data('contact_id')
             };
 
@@ -408,7 +408,7 @@
                     url: PropellerHelper.ajax_url,
                     method: 'POST',
                     data: {
-                        action: 'user_prices',
+                        action: 'propel_user_prices',
                         active: show_specific_prices
                     },
                     success: function (data, msg, xhr) {
@@ -438,11 +438,16 @@
             if (selected_company.length > 0) {
                 $('#propel_company_switch_modal').find('.selected-company-name').html(selected_company[0].name);
                 
-                // Check if addresses exist and have city before setting it
-                if (selected_company[0].addresses && 
-                    selected_company[0].addresses.length > 0 && 
-                    selected_company[0].addresses[0].city) {
-                    $('#propel_company_switch_modal').find('.selected-company-city').html(selected_company[0].addresses[0].city);
+                // Prefer the default address, fall back to the first one
+                if (selected_company[0].addresses && selected_company[0].addresses.length > 0) {
+                    var addresses = selected_company[0].addresses;
+                    var default_address = addresses.filter(function (a) {
+                        return a.isDefault == 'Y';
+                    })[0] || addresses[0];
+
+                    if (default_address.city) {
+                        $('#propel_company_switch_modal').find('.selected-company-city').html(default_address.city);
+                    }
                 }
             }
 
@@ -451,7 +456,7 @@
                 method: 'POST',
                 // loading: $('.contact-companies-dropdown'),
                 data: {
-                    action: 'company_switch',
+                    action: 'propel_company_switch',
                     company: company_id
                 },
                 success: function (data, msg, xhr) {
@@ -471,7 +476,7 @@
                 method: 'POST',
                 loading: $(this),
                 data: {
-                    action: 'view_purchase_authorization',
+                    action: 'propel_view_purchase_authorization',
                     cart_id: $(this).data('cart')
                 },
                 success: function (data, msg, xhr) {

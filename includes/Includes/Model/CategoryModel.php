@@ -65,19 +65,19 @@ class CategoryModel extends BaseModel
                 category($category_argument) {
                     categoryId
                     urlId: categoryId
-                    name(language: \$language) {
+                    name: names(language: \$language) {
                         value
                         language
                     }
-                    description(language: \$language) {
+                    description: descriptions(language: \$language) {
                         value
                         language
                     }
-                    shortDescription(language: \$language) {
+                    shortDescription: shortDescriptions(language: \$language) {
                         value
                         language
                     }
-                    slug(language: \$language) {
+                    slug: slugs(language: \$language) {
                         value
                         language
                     }
@@ -103,7 +103,7 @@ class CategoryModel extends BaseModel
                     parent {
                         ... WPCategoryMinimalFragment
                     }
-                    slugs: slug {
+                    slugs {
                         value
                         language
                     }
@@ -172,11 +172,11 @@ class CategoryModel extends BaseModel
             fragment WPCategoryMinimalFragment on Category {
                 categoryId
                 urlId: categoryId
-                name(language: $language) {
+                name: names(language: $language) {
                     language
                     value
                 }
-                slug(language: $language) {
+                slug: slugs(language: $language) {
                     language
                     value
                 }

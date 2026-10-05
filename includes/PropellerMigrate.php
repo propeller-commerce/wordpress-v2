@@ -92,7 +92,10 @@ class PropellerMigrate {
 		foreach ( $files as $filePath ) {
 			if ( preg_match( '/migration_(.*?)\.php/', $filePath, $match ) ) {
 				$fileVersion   = (float) $match[1];
-				$shouldMigrate = $fileVersion >= $dbVersion;
+				// Strictly greater: with >= the migration whose version equals the
+				// stored DB version re-ran on every upgrade. It has been survivable
+				// only because each migration hand-writes its own existence check.
+				$shouldMigrate = $fileVersion > $dbVersion;
 
 				$wpdb->hide_errors();
 

@@ -6,7 +6,7 @@ use Propeller\Includes\Enum\AddressType;
 ?>
 <form name="checkout" class="form-handler checkout-form validate" method="post" action="">
 
-    <input type="hidden" name="action" value="cart_step_1" />
+    <input type="hidden" name="action" value="propel_cart_step_1" />
     <input type="hidden" name="step" value="<?php echo esc_attr($slug); ?>" />
     <input type="hidden" name="next_step" value="<?php echo esc_attr(!empty($cart->deliveryAddress->street) ? 3 : 2); ?>" />
 

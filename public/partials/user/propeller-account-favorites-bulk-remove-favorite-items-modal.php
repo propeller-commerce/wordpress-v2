@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
             <div class="modal-body propel-modal-body">
                 <form name="delete-favorite-items-form" id="delete_favorite_items_form" class="delete-favorites-items-form form-horizontal form-handler modal-edit-form" method="post">
                     <input type="hidden" name="list_id" value="<?php echo esc_attr($list->id); ?>">
-                    <input type="hidden" name="action" value="delete_favorite">
+                    <input type="hidden" name="action" value="propel_delete_favorite">
 
                     <h4><?php echo esc_html(__('Are you sure you want to remove these favorite items from this list?', 'propeller-ecommerce-v2')); ?></h4>
 

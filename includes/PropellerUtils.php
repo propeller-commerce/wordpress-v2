@@ -2,13 +2,32 @@
 
 namespace Propeller;
 
-if ( ! defined( 'ABSPATH' ) ) exit;
+if (! defined('ABSPATH')) exit;
 
 use voku\helper\AntiXSS;
 
 
 class PropellerUtils
 {
+	/**
+	 * Fields that carry free text and must never be cast to a number, even when
+	 * the value happens to be numeric. 
+	 * 
+	 * @param string $key
+	 *
+	 * @return bool
+	 */
+	private static function is_text_field($key)
+	{
+		$text_fields = ['notes', 'reference', 'extra3', 'extra4'];
+
+		foreach ($text_fields as $text_field) {
+			if (strcasecmp($key, $text_field) === 0)
+				return true;
+		}
+
+		return false;
+	}
 
 	/**
 	 * Sanitizes input data array
@@ -24,6 +43,12 @@ class PropellerUtils
 			if (is_array($value))
 				$data[$key] = self::sanitize($data[$key]);
 			else {
+
+				if (self::is_text_field($key) && (is_numeric($data[$key]) || is_string($data[$key]))) {
+					$data[$key] = sanitize_text_field($xss->xss_clean(wp_unslash(rawurldecode((string) $data[$key]))));
+					continue;
+				}
+
 				if (is_numeric($data[$key])) {
 					if (substr($data[$key], 0, 1) != '0') {
 						if (strpos($data[$key], '.') !== false) {

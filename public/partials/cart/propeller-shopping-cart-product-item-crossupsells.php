@@ -48,7 +48,7 @@ $user_prices = SessionController::get(PROPELLER_SPECIFIC_PRICES);
                         </div>
                         <div class="add-to-basket offset-2 offset-md-0 ps-0 ps-0 col-10 col-md-7 col-lg-5">
                             <form name="add-product" method="post" class="add-to-basket-form">
-                                <input type="hidden" name="action" value="cart_add_item">
+                                <input type="hidden" name="action" value="propel_cart_add_item">
                                 <input type="hidden" name="product_id" value="<?php echo esc_attr($crossupsell->productTo->productId); ?>">
                                 <div class="row g-0 align-items-start">
                                     <div class="px-22 px-md-0 col-7 col-md-2 col-lg-5 price-per-item">
@@ -145,7 +145,7 @@ $user_prices = SessionController::get(PROPELLER_SPECIFIC_PRICES);
                                 <?php echo esc_html($crossupsell->clusterTo->name[0]->value); ?>
                             </a>
                             <div class="product-sku product-code">
-                                <?php echo esc_html(__('SKU', 'propeller-ecommerce-v2')); ?>: <?php echo esc_html($crossupsell->clusterTo->sku); ?>
+                                <?php echo esc_html(__('SKU', 'propeller-ecommerce-v2')); ?>: <?php echo esc_html($crossupsell->clusterTo->code); ?>
                             </div>
                             <div class="product-delivery d-none d-md-flex">
                                 <?php if (!empty($cluster_product->inventory) and $cluster_product->inventory->totalQuantity > 0) { ?>

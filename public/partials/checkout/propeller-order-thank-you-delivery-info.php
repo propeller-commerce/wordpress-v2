@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
                     <?php echo esc_html(!$countries[$order->deliveryAddress[0]->country] ? $order->deliveryAddress[0]->country : $countries[$order->deliveryAddress[0]->country]); ?>
                 </div>
 
-                <?php echo esc_html(wp_kses_post(apply_filters('propel_order_thank_you_shipping_info', $order, $this))); ?>
+                <?php echo esc_html(wp_kses_post(apply_filters('propel_order_thank_you_shipping_info', $order, $this) ?? '')); ?>
 
             </div>
         </div>

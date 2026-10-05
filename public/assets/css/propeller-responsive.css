@@ -307,7 +307,7 @@
     .propeller-account-wrapper .order-details, .propeller-account-wrapper .order-addresses, .propeller-account-wrapper .address-box {
         padding: 1.5rem 2rem;
     }
-    .propeller-account-wrapper .order-links a:not(:last-child), .propeller-account-wrapper .address-links a, .propeller-account-wrapper .order-links .btn-replenish {
+    .propeller-account-wrapper .order-links a:not(:last-child), .propeller-account-wrapper .address-links a, .propeller-account-wrapper .btn-replenish {
         display: block;
         border-right: none;
         font-size: 1.3rem;
@@ -1100,6 +1100,12 @@
     .propeller-product-list.list .card .card-footer .btn-addtobasket {
         font-size: 1.4rem;
         width: auto;
+    }
+    .propeller-product-list.list .card .card-footer button.btn-addtobasket svg {
+        display: flex !important;
+    }
+    .propeller-product-list.list .card .card-footer button.btn-addtobasket span {
+        display: none !important;
     }
     .propeller-product-list.list .card .card-footer .product-price-wrapper {
         flex: 0 0 30%;

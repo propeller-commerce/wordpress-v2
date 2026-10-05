@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
             continue;
         }
 
-        echo wp_kses_post(apply_filters('propel_checkout_paymethod', $payMethod, $cart, $obj));
+        echo wp_kses_post(apply_filters('propel_checkout_paymethod', $payMethod, $cart, $obj) ?? '');
     }
 
     ?>

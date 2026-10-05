@@ -7,14 +7,12 @@ use Propeller\PropellerHelper;
 use Propeller\Includes\Controller\SessionController;
 use Propeller\Includes\Controller\UserController;
 use Propeller\Includes\Enum\PageType;
-use Propeller\Includes\Enum\PdpNewWindow;
 use Propeller\Includes\Object\Product;
 
 $user_prices = SessionController::get(PROPELLER_SPECIFIC_PRICES);
 
 $cluster_product = $product->defaultProduct;
 
-$href_behavior = $obj->get_cookie(PROPELLER_PDP_BEHAVIOR) && $obj->get_cookie(PROPELLER_PDP_BEHAVIOR) == 'true' ? ' target="_blank"' : '';
 
 ?>
 
@@ -64,7 +62,7 @@ $href_behavior = $obj->get_cookie(PROPELLER_PDP_BEHAVIOR) && $obj->get_cookie(PR
             */ ?>
 
             <div class="product-card-image">
-                <a href="<?php echo esc_url($obj->buildUrl(PageController::get_slug(PageType::CLUSTER_PAGE), $product->slug[0]->value, $product->urlId)); ?>" <?php echo esc_html($href_behavior); ?>>
+                <a href="<?php echo esc_url($obj->buildUrl(PageController::get_slug(PageType::CLUSTER_PAGE), $product->slug[0]->value, $product->urlId)); ?>">
                     <?php
                     if ($cluster_product->has_images()) { ?>
                         <img <?php if ($lazy_load_images) { ?> class="img-fluid lazy" data-src="<?php echo esc_url($cluster_product->images[0]->images[0]->url); ?>" src="<?php echo esc_url($obj->assets_url . '/img/no-image-card.webp'); ?>" <?php } else { ?> class="img-fluid" src="<?php echo esc_url($cluster_product->images[0]->images[0]->url); ?>" <?php } ?> alt="<?php echo esc_attr((count($cluster_product->images[0]->alt) ? $cluster_product->images[0]->alt[0]->value : "")); ?>" width="<?php echo esc_html(PROPELLER_PRODUCT_IMG_CATALOG_WIDTH); ?>" height="<?php echo esc_html(PROPELLER_PRODUCT_IMG_CATALOG_HEIGHT); ?>">
@@ -78,7 +76,7 @@ $href_behavior = $obj->get_cookie(PROPELLER_PDP_BEHAVIOR) && $obj->get_cookie(PR
             <div class="product-code"><?php echo esc_html(__('SKU', 'propeller-ecommerce-v2')); ?>: <?php echo esc_html($product->sku); ?></div>
             <div class="product-name">
 
-                <a href="<?php echo esc_url($obj->buildUrl(PageController::get_slug(PageType::CLUSTER_PAGE), $product->slug[0]->value, $product->urlId)); ?>" <?php echo esc_html($href_behavior); ?>>
+                <a href="<?php echo esc_url($obj->buildUrl(PageController::get_slug(PageType::CLUSTER_PAGE), $product->slug[0]->value, $product->urlId)); ?>">
                     <?php echo esc_html($product->name[0]->value); ?>
                 </a>
             </div>

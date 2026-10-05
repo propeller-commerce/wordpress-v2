@@ -31,7 +31,7 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
             </div>
             <div class="modal-body propel-modal-body">
                 <form name="new-favorite-list-form" id="new_favorite_list_form" class="new-favorite-list form-horizontal validate form-handler modal-edit-form" method="post">
-                    <input type="hidden" name="action" value="create_favorite_list">
+                    <input type="hidden" name="action" value="propel_create_favorite_list">
 
                     <fieldset>
                         <div class="row form-group">

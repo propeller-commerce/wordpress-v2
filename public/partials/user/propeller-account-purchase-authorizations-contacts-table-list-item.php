@@ -88,14 +88,14 @@ $is_current_user = ($current_user_data && isset($current_user_data->userId) && $
     <div class="col-md-2 text-md-end purchase-authorization-buttons">
         <?php if ($has_login) { ?>
             <?php if ($contact->purchaseAuthorizationConfigs->itemsFound > 0) { ?>
-                <a href="#" class="btn-authorization btn-purchase-authorization-contact-update d-none" data-action="update_purchase_authorization_config" data-id="<?php echo esc_attr($contact->purchaseAuthorizationConfigs->items[0]->id); ?>">
+                <a href="#" class="btn-authorization btn-purchase-authorization-contact-update d-none" data-action="propel_update_purchase_authorization_config" data-id="<?php echo esc_attr($contact->purchaseAuthorizationConfigs->items[0]->id); ?>">
                     <?php echo esc_html(__('Save', 'propeller-ecommerce-v2')); ?>
                 </a>
-                <a href="#" class="btn-authorization btn-purchase-authorization-contact-delete d-none" data-action="delete_purchase_authorization_config" data-id="<?php echo esc_attr($contact->purchaseAuthorizationConfigs->items[0]->id); ?>">
+                <a href="#" class="btn-authorization btn-purchase-authorization-contact-delete d-none" data-action="propel_delete_purchase_authorization_config" data-id="<?php echo esc_attr($contact->purchaseAuthorizationConfigs->items[0]->id); ?>">
                     <?php echo esc_html(__('Delete', 'propeller-ecommerce-v2')); ?>
                 </a>
             <?php } else if ($contact->purchaseAuthorizationConfigs->itemsFound == 0) { ?>
-                <a href="#" class="btn-authorization btn-purchase-authorization-contact-create d-none" data-action="create_purchase_authorization_config">
+                <a href="#" class="btn-authorization btn-purchase-authorization-contact-create d-none" data-action="propel_create_purchase_authorization_config">
                     <?php echo esc_html(__('Create limit', 'propeller-ecommerce-v2')); ?>
                 </a>
             <?php }
@@ -103,7 +103,7 @@ $is_current_user = ($current_user_data && isset($current_user_data->userId) && $
                 <a href="#" class="btn-authorization btn-purchase-authorization-auth-delete"
                     data-bs-toggle="modal"
                     data-bs-target="#delete_login_modal"
-                    data-action="delete_contact_login"
+                    data-action="propel_delete_contact_login"
                     data-contact_id="<?php echo esc_attr($contact->contactId); ?>"
                     data-contact_name="<?php echo esc_attr(sprintf('%s %s %s', $contact->firstName, $contact->middleName, $contact->lastName)); ?>">
                     <?php echo esc_html(__('Delete account login', 'propeller-ecommerce-v2')); ?>
@@ -111,7 +111,7 @@ $is_current_user = ($current_user_data && isset($current_user_data->userId) && $
             <?php }
         } else if (PROPELLER_PAC_ADD_CONTACTS && $is_logged_in_auth_manager) { ?>
             <a href="#" class="btn-authorization btn-purchase-authorization-auth-create"
-                data-action="create_contact_login"
+                data-action="propel_create_contact_login"
                 data-contact_id="<?php echo esc_attr($contact->contactId); ?>"
                 data-email="<?php echo esc_attr($contact->email); ?>"
                 data-displayname="<?php echo esc_attr(sprintf('%s %s %s', $contact->firstName, $contact->middleName, $contact->lastName)); ?>">

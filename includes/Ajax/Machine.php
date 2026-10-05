@@ -9,8 +9,8 @@ $AjaxMachine = class_exists($ref, true)
 
 add_filter('query_vars', 'machine_query_vars');
 
-add_action('wp_ajax_do_machine', array($AjaxMachine, 'do_machine'));
-add_action('wp_ajax_nopriv_do_machine', array($AjaxMachine, 'do_machine'));
+add_action('wp_ajax_propel_do_machine', array($AjaxMachine, 'do_machine'));
+add_action('wp_ajax_nopriv_propel_do_machine', array($AjaxMachine, 'do_machine'));
 
 function machine_query_vars($qvars) {
     $qvars[] = 'action';

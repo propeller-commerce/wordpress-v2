@@ -27,6 +27,16 @@ class PropellerSitemap extends BaseController {
 
     public $sitemap_files = [];
 
+    // File name infix each sitemap type is written under. Categories are
+    // "catalog" on disk, which is why this map exists at all.
+    private static $sitemap_infix = [
+        'products'   => 'products',
+        'categories' => 'catalog',
+        'brands'     => 'brands',
+    ];
+
+    private $enabled_cache = null;
+
     protected $is_yoast_active = false;
     protected $is_trp_active = false;
     
@@ -66,14 +76,19 @@ class PropellerSitemap extends BaseController {
     }
 
     public function build_sitemap() {
-        if (!defined('ABSPATH'))
-            define( 'ABSPATH', __DIR__ . '/../../../' );
-
-        if (!defined('DB_NAME'))
-            require_once ABSPATH . 'wp-config.php';
-
         global $table_prefix, $wpdb, $propel;
         
+        $enabled = $this->enabled_sitemaps();
+
+        $want_products   = in_array('products', $enabled);
+        $want_categories = in_array('categories', $enabled);
+        $want_brands     = in_array('brands', $enabled);
+
+        // Before the freshness check below, which otherwise rebuilds the index
+        // from whatever is on disk - including a type that has just been switched
+        // off. The admin Generate button does not clear first.
+        $this->clear_disabled_sitemaps($enabled);
+
         if ($this->is_sitemap_valid()) {
             $files = $this->get_files();
 
@@ -91,7 +106,11 @@ class PropellerSitemap extends BaseController {
             die(json_encode($return));
         }
 
-        set_time_limit(100000);
+        // Scoped to the sitemap build only. 100000s (27h) was well past any
+        // sane ceiling; 10 minutes covers a large catalog, and the cron event
+        // simply picks up where it left off if a run is cut short.
+        if (function_exists('set_time_limit') && false === strpos(ini_get('disable_functions'), 'set_time_limit'))
+            set_time_limit(600);
 
         if (!defined('PROPELLER_CATALOG_DEPTH'))
             include  __DIR__ . '/../constants.php';
@@ -117,115 +136,127 @@ class PropellerSitemap extends BaseController {
                 $language = strtoupper($url);
                 $avoid_lang_prefix = $url == $languages->avoid_lang_slug;
                 
-                $sitemap_products = [];
-                $product_sitemap_files_count = 0;
-                $sitemap_products[$product_sitemap_files_count] = '';
+                // The brands are collected while walking the products, so the walk has to
+                // run when brands are wanted even if the product sitemap itself is not.
+                if ($want_products || $want_brands) {
+                    $sitemap_products = [];
+                    $product_sitemap_files_count = 0;
+                    $sitemap_products[$product_sitemap_files_count] = '';
                 
-                $this->products_count = 1;
-                $this->products_pages = 1;
+                    $this->products_count = 1;
+                    $this->products_pages = 1;
 
-                // Build product sitemap
-                $this->build_product_sitemap(
-                    PageController::get_slug(PageType::PRODUCT_PAGE), 
-                    $language, 
-                    $avoid_lang_prefix, 
-                    $use_ids_in_urls,
-                    $sitemap_products, 
-                    $product_sitemap_files_count);
+                    // Build product sitemap
+                    $this->build_product_sitemap(
+                        PageController::get_slug(PageType::PRODUCT_PAGE), 
+                        $language, 
+                        $avoid_lang_prefix, 
+                        $use_ids_in_urls,
+                        $sitemap_products, 
+                        $product_sitemap_files_count,
+                        $base_catalog_id);
 
-                for ($i = 0; $i <= $product_sitemap_files_count; $i++) {
-                    $file = ABSPATH . "propel-" . $this->get_multisite_blog_name() . "sitemap-products-$url-" . ($i + 1) . ".xml";
-                    // $products_sitemap = fopen($file, "w");
+                }
+                // Only the files. The walk above still ran for the brands it collects.
+                if ($want_products) {
+                    for ($i = 0; $i <= $product_sitemap_files_count; $i++) {
+                        $file = ABSPATH . "propel-" . $this->get_multisite_blog_name() . "sitemap-products-$url-" . ($i + 1) . ".xml";
+                        // $products_sitemap = fopen($file, "w");
             
-                    $sitemap_content = $this->get_sitemap_start();                    
-                    $sitemap_content .= $sitemap_products[$i];
-                    $sitemap_content .= $this->get_sitemap_end();
+                        $sitemap_content = $this->get_sitemap_start();                    
+                        $sitemap_content .= $sitemap_products[$i];
+                        $sitemap_content .= $this->get_sitemap_end();
         
-                    PropellerHelper::wp_filesys()->put_contents($file, $sitemap_content);
-                    // fwrite($products_sitemap, $sitemap_content);
-                    // fclose($products_sitemap);
+                        $this->write_file($file, $sitemap_content);
+                        // fwrite($products_sitemap, $sitemap_content);
+                        // fclose($products_sitemap);
 
-                    $file_data = new stdClass();
-                    $file_data->file = $file;
-                    $file_data->lastmod = gmdate(DATE_ATOM);
+                        $file_data = new stdClass();
+                        $file_data->file = $file;
+                        $file_data->lastmod = gmdate(DATE_ATOM);
 
-                    $sitemap_files[] = $file_data;
-                }      
+                        $sitemap_files[] = $file_data;
+                    }      
+                }
 
-                // Build catalog sitemap
-                $catalog = $this->get_menu_structure($base_catalog_id, $language, $catalog_depth);
+                if ($want_categories) {
+                    // Build catalog sitemap
+                    $catalog = $this->get_menu_structure($base_catalog_id, $language, $catalog_depth);
 
-                $sitemap_categories = [];
-                $categories_sitemap_files_count = 0;
-                $sitemap_categories[$categories_sitemap_files_count] = '';
-                $this->categories_count = 1;
+                    $sitemap_categories = [];
+                    $categories_sitemap_files_count = 0;
+                    $sitemap_categories[$categories_sitemap_files_count] = '';
+                    $this->categories_count = 1;
 
-                $this->build_catalog_sitemap(
-                    $catalog->categories,
-                    PageController::get_slug(PageType::CATEGORY_PAGE), 
-                    $language, 
-                    $avoid_lang_prefix, 
-                    $use_ids_in_urls,
-                    $sitemap_categories, 
-                    $categories_sitemap_files_count);
+                    $this->build_catalog_sitemap(
+                        $catalog->categories,
+                        PageController::get_slug(PageType::CATEGORY_PAGE), 
+                        $language, 
+                        $avoid_lang_prefix, 
+                        $use_ids_in_urls,
+                        $sitemap_categories, 
+                        $categories_sitemap_files_count);
 
-                for ($i = 0; $i <= $categories_sitemap_files_count; $i++) {
-                    $file = ABSPATH . "propel-" . $this->get_multisite_blog_name() . "sitemap-catalog-$url-" . ($i + 1) . ".xml";
+                    for ($i = 0; $i <= $categories_sitemap_files_count; $i++) {
+                        $file = ABSPATH . "propel-" . $this->get_multisite_blog_name() . "sitemap-catalog-$url-" . ($i + 1) . ".xml";
 
-                    // $catalog_sitemap = fopen($file, "w");
+                        // $catalog_sitemap = fopen($file, "w");
             
-                    $sitemap_content = $this->get_sitemap_start();
+                        $sitemap_content = $this->get_sitemap_start();
                     
-                    $sitemap_content .= $sitemap_categories[$i];
+                        $sitemap_content .= $sitemap_categories[$i];
 
-                    $sitemap_content .= $this->get_sitemap_end();
+                        $sitemap_content .= $this->get_sitemap_end();
         
-                    PropellerHelper::wp_filesys()->put_contents($file, $sitemap_content);
-                    // fwrite($catalog_sitemap, $sitemap_content);
-                    // fclose($catalog_sitemap);
+                        $this->write_file($file, $sitemap_content);
+                        // fwrite($catalog_sitemap, $sitemap_content);
+                        // fclose($catalog_sitemap);
 
-                    $file_data = new stdClass();
-                    $file_data->file = $file;
-                    $file_data->lastmod = gmdate(DATE_ATOM);
+                        $file_data = new stdClass();
+                        $file_data->file = $file;
+                        $file_data->lastmod = gmdate(DATE_ATOM);
 
-                    $sitemap_files[] = $file_data;
-                }      
+                        $sitemap_files[] = $file_data;
+                    }      
+                }
 
-                // Build brands sitemap                
-                $sitemap_brands = [];
-                $brands_sitemap_files_count = 0;
-                $sitemap_brands[$brands_sitemap_files_count] = '';
-                $this->brands_count = 1;
+                if ($want_brands) {
+                    // Build brands sitemap                
+                    $sitemap_brands = [];
+                    $brands_sitemap_files_count = 0;
+                    $sitemap_brands[$brands_sitemap_files_count] = '';
+                    $this->brands_count = 1;
 
-                $this->build_brands_sitemap(
-                    $this->brands,
-                    PageController::get_slug(PageType::BRAND_PAGE), 
-                    $language, 
-                    $avoid_lang_prefix,
-                    $sitemap_brands, 
-                    $brands_sitemap_files_count);
+                    $this->build_brands_sitemap(
+                        $this->brands,
+                        PageController::get_slug(PageType::BRAND_PAGE), 
+                        $language, 
+                        $avoid_lang_prefix,
+                        $sitemap_brands, 
+                        $brands_sitemap_files_count);
 
-                for ($i = 0; $i <= $brands_sitemap_files_count; $i++) {
-                    $file = ABSPATH . "propel-" . $this->get_multisite_blog_name() . "sitemap-brands-$url-" . ($i + 1) . ".xml";
+                    for ($i = 0; $i <= $brands_sitemap_files_count; $i++) {
+                        $file = ABSPATH . "propel-" . $this->get_multisite_blog_name() . "sitemap-brands-$url-" . ($i + 1) . ".xml";
 
-                    // $brands_sitemap = fopen($file, "w");
+                        // $brands_sitemap = fopen($file, "w");
             
-                    $sitemap_content = $this->get_sitemap_start();
+                        $sitemap_content = $this->get_sitemap_start();
                     
-                    $sitemap_content .= $sitemap_brands[$i];
+                        $sitemap_content .= $sitemap_brands[$i];
 
-                    $sitemap_content .= $this->get_sitemap_end();
+                        $sitemap_content .= $this->get_sitemap_end();
         
-                    PropellerHelper::wp_filesys()->put_contents($file, $sitemap_content);
-                    // fwrite($brands_sitemap, $sitemap_content);
-                    // fclose($brands_sitemap);
+                        $this->write_file($file, $sitemap_content);
+                        // fwrite($brands_sitemap, $sitemap_content);
+                        // fclose($brands_sitemap);
 
-                    $file_data = new stdClass();
-                    $file_data->file = $file;
-                    $file_data->lastmod = gmdate(DATE_ATOM);
+                        $file_data = new stdClass();
+                        $file_data->file = $file;
+                        $file_data->lastmod = gmdate(DATE_ATOM);
 
-                    $sitemap_files[] = $file_data;
-                }    
+                        $sitemap_files[] = $file_data;
+                    }    
+                }
                 
                 // if (!$this->yoast_active())
                 //     $sitemap_files[] = $this->build_content_sitemap($locale, $url, $avoid_lang_prefix);
@@ -259,9 +290,63 @@ class PropellerSitemap extends BaseController {
         die(json_encode($return));
     }
 
-    private function build_product_sitemap($page_slug, $language, $avoid_lang_prefix, $use_ids_in_urls, &$sitemap_products, &$product_sitemap_files_count) {
+    /**
+     * Which sitemaps the shop wants generated.
+     *
+     * Read from the behavior table rather than PROPELLER_SITEMAPS, because
+     * register_behavior() runs on the frontend only and this also runs from cron.
+     *
+     * @return string[]
+     */
+    private function enabled_sitemaps() {
+        global $table_prefix, $wpdb;
+
+        if (null !== $this->enabled_cache)
+            return $this->enabled_cache;
+
+        if (!defined('PROPELLER_BEHAVIOR_TABLE'))
+            include __DIR__ . '/../constants.php';
+
+        $all = array_keys(self::$sitemap_infix);
+
+        $behavior = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i", $table_prefix . PROPELLER_BEHAVIOR_TABLE));
+
+        // Column absent means migration 1.0 has not run yet, so generate
+        // everything - what the shop got before the setting existed.
+        if (!isset($behavior->sitemaps))
+            return $this->enabled_cache = $all;
+
+        $enabled = array_filter(array_map('trim', explode(',', (string) $behavior->sitemaps)));
+
+        return $this->enabled_cache = array_values(array_intersect($all, $enabled));
+    }
+
+    /**
+     * Delete the files of every sitemap type the shop has switched off.
+     *
+     * Without this a disabled type keeps its last generated files, and both the
+     * index builder and the Yoast filter glob them straight back in.
+     *
+     * @param string[] $enabled
+     *
+     * @return void
+     */
+    private function clear_disabled_sitemaps($enabled) {
+        foreach (self::$sitemap_infix as $type => $infix) {
+            if (in_array($type, $enabled))
+                continue;
+
+            $files = glob(ABSPATH . 'propel-' . $this->get_multisite_blog_name() . 'sitemap-' . $infix . '-*.xml');
+
+            if (is_array($files))
+                foreach ($files as $file)
+                    $this->delete_file($file);
+        }
+    }
+
+    private function build_product_sitemap($page_slug, $language, $avoid_lang_prefix, $use_ids_in_urls, &$sitemap_products, &$product_sitemap_files_count, $base_catalog_id) {
         for ($i = 1; $i <= $this->products_pages; $i++) {
-            $products = $this->get_products($language, $this->products_offset, $i);
+            $products = $this->get_products($language, $base_catalog_id, $this->products_offset, $i);
 
             if (!is_object($products))
                 break;
@@ -295,8 +380,8 @@ class PropellerSitemap extends BaseController {
                     $content = "\t" . '<url>' . "\n";
                     $content .= "\t\t" . '<loc>' . $url . '</loc>' . "\n";
     
-                    if (isset($product->dateChanged) && !empty($product->dateChanged))
-                        $content .= "\t\t" . '<lastmod>' . explode('T', $product->dateChanged)[0] . '</lastmod>' . "\n";
+                    if (isset($product->lastModifiedAt) && !empty($product->lastModifiedAt))
+                        $content .= "\t\t" . '<lastmod>' . explode('T', $product->lastModifiedAt)[0] . '</lastmod>' . "\n";
                     
                     $content .= "\t" . '</url>' . "\n";
     
@@ -465,8 +550,8 @@ class PropellerSitemap extends BaseController {
         return $this->query($gql, 'category');
     }
 
-    private function get_products($language, $offset = 12, $page = 1) {
-        $gql = $this->model->get_products($language, $offset, $page);
+    private function get_products($language, $base_category_id, $offset = 12, $page = 1) {
+        $gql = $this->model->get_products($language, $base_category_id, $offset, $page);
         
         return $this->query($gql, 'products');
     }
@@ -501,7 +586,7 @@ class PropellerSitemap extends BaseController {
 
         $file = ABSPATH . $this->get_multisite_blog_name() . "sitemap.xml";
 
-        PropellerHelper::wp_filesys()->put_contents($file, $sitemap_content);
+        $this->write_file($file, $sitemap_content);
     }
 
     public function get_multisite_blog_name() {
@@ -539,15 +624,20 @@ class PropellerSitemap extends BaseController {
     private function get_sitemap_files() {
         global $propel;
 
-        if (!defined('ABSPATH'))
-            define( 'ABSPATH', __DIR__ . '/../../../' );
+        // The Yoast filter reads this straight back, so it must exist even when
+        // nothing is generated.
+        if (!isset($propel['sitemap_files']) || !is_array($propel['sitemap_files']))
+            $propel['sitemap_files'] = [];
 
         $path  = ABSPATH . 'propel-' . $this->get_multisite_blog_name() . 'sitemap-*.xml';
 		$files = glob( $path );
 
         $files_valid = $this->is_sitemap_valid();
 
-        if (!$files_valid)
+        // build_sitemap() ends in die(), so only rebuild when a type is actually
+        // enabled. With all three off the files never become valid, which would
+        // otherwise terminate the Yoast sitemap request on every hit.
+        if (!$files_valid && count($this->enabled_sitemaps()))
             $this->build_sitemap();
         else {
             foreach ($files as $sitemap_file) {
@@ -560,25 +650,59 @@ class PropellerSitemap extends BaseController {
         }
     }
 
-    public function clear_sitemap() {
-        if (!defined('ABSPATH'))
-            define( 'ABSPATH', __DIR__ . '/../../../' );
+    /**
+     * Write one sitemap file.
+     *
+     * wp_filesys() returns null when WP_Filesystem cannot be initialised, and
+     * put_contents() on null is a fatal in the middle of a cron run.
+     *
+     * @param string $file
+     * @param string $contents
+     *
+     * @return bool
+     */
+    private function write_file($file, $contents) {
+        $filesys = PropellerHelper::wp_filesys();
 
+        if (!$filesys) {
+            propel_log('Sitemap: WP_Filesystem unavailable, cannot write ' . basename($file));
+
+            return false;
+        }
+
+        return (bool) $filesys->put_contents($file, $contents);
+    }
+
+    /**
+     * Delete one sitemap file, if the filesystem is available.
+     *
+     * @param string $file
+     *
+     * @return bool
+     */
+    private function delete_file($file) {
+        $filesys = PropellerHelper::wp_filesys();
+
+        return $filesys ? (bool) @$filesys->delete($file) : false;
+    }
+
+    public function clear_sitemap() {
         $path  = ABSPATH . 'propel-' . $this->get_multisite_blog_name() . 'sitemap-*.xml';
 		$files = glob( $path );
 
         foreach ($files as $sitemap_file) {
-            @PropellerHelper::wp_filesys()->delete($sitemap_file);
+            $this->delete_file($sitemap_file);
         }
 
-        if (file_exists(ABSPATH . 'sitemap.xml'))
-            @PropellerHelper::wp_filesys()->delete(ABSPATH . 'sitemap.xml');
+        // Written as ABSPATH . get_multisite_blog_name() . 'sitemap.xml' but deleted
+        // as plain ABSPATH . 'sitemap.xml', so on multisite the index is never removed.
+        $index = ABSPATH . $this->get_multisite_blog_name() . 'sitemap.xml';
+
+        if (file_exists($index))
+            $this->delete_file($index);
     }
 
     public function get_files() {
-        if (!defined('ABSPATH'))
-            define( 'ABSPATH', __DIR__ . '/../../../' );
-
         $path  = ABSPATH . 'propel-' . $this->get_multisite_blog_name() . 'sitemap-*.xml';
 		$files = glob( $path );
 
@@ -596,16 +720,10 @@ class PropellerSitemap extends BaseController {
     }
 
     public function has_index() {
-        if (!defined('ABSPATH'))
-            define( 'ABSPATH', __DIR__ . '/../../../' );
-
         return file_exists(ABSPATH . $this->get_multisite_blog_name() . 'sitemap.xml');
     }
 
     public function get_index() {
-        if (!defined('ABSPATH'))
-            define( 'ABSPATH', __DIR__ . '/../../../' );
-
         $path  = ABSPATH . $this->get_multisite_blog_name() . 'sitemap.xml';
 
         $file = new stdClass();
@@ -617,9 +735,6 @@ class PropellerSitemap extends BaseController {
     }
 
     private function is_sitemap_valid() {
-        if (!defined('ABSPATH'))
-            define( 'ABSPATH', __DIR__ . '/../../../' );
-
         $path  = ABSPATH . 'propel-' . $this->get_multisite_blog_name() . 'sitemap-*.xml';
 		$files = glob( $path );
 
@@ -643,12 +758,6 @@ class PropellerSitemap extends BaseController {
     }
 
     public function get_languages() {
-        if (!defined('ABSPATH'))
-            define( 'ABSPATH', __DIR__ . '/../../../' );
-
-        if (!defined('DB_NAME'))
-            require_once ABSPATH . 'wp-config.php';
-
         if ($this->trp_active())
             return $this->get_trp_languages();
 
@@ -656,12 +765,6 @@ class PropellerSitemap extends BaseController {
     }   
 
     private function build_default_langs() {
-        if (!defined('ABSPATH'))
-            define( 'ABSPATH', __DIR__ . '/../../../' );
-
-        if (!defined('DB_NAME'))
-            require_once ABSPATH . 'wp-config.php';
-
         global $wpdb;
 
         $wp_locale = null;

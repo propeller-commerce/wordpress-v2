@@ -21,13 +21,6 @@
             $('form.basket-voucher-form').off('submit').submit(this.cart_add_action_code);
             $('form.basket-remove-voucher-form').off('submit').submit(this.cart_remove_action_code);
             $('form.delete-basket-item-form').off('submit').submit(this.cart_delete_item);
-            $('form.dropshipment-form').find('select[name="country"]').bind('change' , function(){
-                if($(this).find('option:selected').val() != 'NL') {
-                    $('input[name="icp"]').val("Y");
-                } else {
-                    $('input[name="icp"]').val("N");
-                }
-            });
             $('form.propeller-oci-form-btn').off('click').on('click', this.submit_oci_form);
 
             $('input[name="order_type"]').off('change').change(this.cart_change_type);
@@ -151,7 +144,7 @@
                 url: PropellerHelper.ajax_url,
                 method: 'POST',
                 data: {
-                    action: 'cart_change_order_status',
+                    action: 'propel_cart_change_order_status',
                     order_status: $(this).attr('data-status')
                 },
                 loading: loading_el,
@@ -176,7 +169,7 @@
                 url: PropellerHelper.ajax_url,
                 method: 'POST',
                 data: {
-                    action: 'clear_oci_cart',
+                    action: 'propel_clear_oci_cart',
                     cart_id: $(this).data('cart')
                 },
                 loading: loading_el,
@@ -201,7 +194,7 @@
                 url: PropellerHelper.ajax_url,
                 method: 'POST',
                 data: {
-                    action: 'submit_purchase_request',
+                    action: 'propel_submit_purchase_request',
                     cart_id: $(this).data('cart')
                 },
                 loading: loading_el,
@@ -773,7 +766,7 @@
                     url: PropellerHelper.ajax_url,
                     method: 'POST',
                     data: {
-                        action: 'load_item_crossupsells', 
+                        action: 'propel_load_item_crossupsells',
                         product_id: product_id
                     },
                     loading: $(trigger_btn),

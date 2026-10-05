@@ -26,7 +26,7 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
             <div class="modal-body propel-modal-body" id="propel_modal_body">
                 <form name="delete-address-form" id="delete_address<?php echo esc_attr($address->id); ?>" class="form-horizontal validate form-handler modal-form modal-edit-form" method="post">
                     <input type="hidden" name="id" value="<?php echo esc_attr($address->id); ?>">
-                    <input type="hidden" name="action" value="delete_address">
+                    <input type="hidden" name="action" value="propel_delete_address">
                     <div class="row g-3">
                         <div class="col-12">
                             <p><?php echo esc_html(__('Are you sure you want to delete this address?', 'propeller-ecommerce-v2')); ?></p>

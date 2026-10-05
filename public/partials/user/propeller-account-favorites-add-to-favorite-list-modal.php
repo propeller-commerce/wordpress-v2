@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
             <div class="modal-body propel-modal-body">
                 <form name="add-to-favorite-list-form" id="add_to_favorite_list_form" class="add-to-favorite-list-form form-horizontal" method="post">
                     <input type="hidden" name="list_id" value="<?php echo esc_attr($obj->data->id); ?>">
-                    <input type="hidden" name="action" value="rename_favorite_list">
+                    <input type="hidden" name="action" value="propel_rename_favorite_list">
 
                     <fieldset>
                         <div class="row form-group">

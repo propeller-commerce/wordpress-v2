@@ -10,6 +10,14 @@ use Softonic\GraphQL\ClientBuilder;
 
 class PropellerApi
 {
+    /**
+     * Placeholder written over credentials before they reach the log file.
+     *
+     * Fixed width on purpose - a length-preserving mask would leak the length of
+     * every password that failed to authenticate.
+     */
+    const REDACTED = '***********';
+
     protected $client;
     protected $endpoint;
     protected $key;
@@ -33,7 +41,9 @@ class PropellerApi
         'triggerPasswordSendInitEmailEvent',
         'contactRegister',
         'contacts',
-        'magicTokenCreate'
+        'magicTokenCreate',
+        'priceExplain',
+        'priceCalculate'
     ];
 
 
@@ -51,10 +61,73 @@ class PropellerApi
         }
     }
 
+    /**
+     * Redact credentials before anything reaches the log file.
+     *
+     * GraphQL variables carry the login/register/reset payloads verbatim, so an
+     * unredacted dump writes cleartext passwords and bearer tokens to disk on every
+     * failed request.
+     *
+     * @param mixed $variables
+     *
+     * @return mixed
+     */
+    protected function redact_variables($variables)
+    {
+        // Matched as substrings, not exact keys: the API takes password under several
+        // names (login_input.password, passwordConfirm, currentPassword,
+        // password_confirmation) and an exact list silently misses whichever variant
+        // it was not told about. 'authorization' stays an exact match on purpose -
+        // as a substring it would also redact the purchase authorization request
+        // fields, which are ordinary data and are worth having in the log.
+        $secret_patterns = [
+            'password', 'passwd', 'token', 'secret', 'credential',
+            'apikey', 'api_key', 'privatekey', 'private_key'
+        ];
+
+        $secret_keys = ['pass', 'authorization'];
+
+        $was_object = is_object($variables);
+
+        if ($was_object)
+            $variables = (array) $variables;
+
+        if (!is_array($variables))
+            return $variables;
+
+        foreach ($variables as $key => $value) {
+            if (is_array($value) || is_object($value)) {
+                $variables[$key] = $this->redact_variables($value);
+
+                continue;
+            }
+
+            // Match on a lowercased copy, but assign back to the original key - writing
+            // to the lowercased one would add a redacted duplicate and leave the real
+            // key, and its cleartext value, untouched.
+            $needle = strtolower((string) $key);
+
+            foreach ($secret_patterns as $pattern) {
+                if (str_contains($needle, $pattern)) {
+                    $variables[$key] = self::REDACTED;
+
+                    continue 2;
+                }
+            }
+
+            if (in_array($needle, $secret_keys, true))
+                $variables[$key] = self::REDACTED;
+        }
+
+        // Restore the shape so the log shows what was actually sent. Several queries
+        // pass an empty stdClass as a "no filter" placeholder, and casting it to an
+        // array would log {} as [] - a misleading difference when debugging a filter.
+        return $was_object ? (object) $variables : $variables;
+    }
+
     protected function buildClient($type)
     {
         $this->client = ClientBuilder::build($this->endpoint, [
-            'verify' => false,
             'connect_timeout' => 60,
             'timeout' => 60,
             'headers' => $this->buildHeaders($type)
@@ -144,8 +217,7 @@ class PropellerApi
 
                     $error_log_msg = "\n" . print_r($response->getErrors(), true) . "\r\n";
                     $error_log_msg .= $gql->query . "\r\n";
-                    $error_log_msg .= print_r($gql->variables, true) . "\r\n";
-                    $error_log_msg .= json_encode($gql->variables) . "\r\n";
+                    $error_log_msg .= wp_json_encode($this->redact_variables($gql->variables)) . "\r\n";
                     $error_log_msg .= print_r($backtrace, true) . "\r\n";
                     propel_log($error_log_msg . "\r\n");
                 }
@@ -174,8 +246,7 @@ class PropellerApi
 
             $error_log_msg = "\n" . $ex->getMessage() . "\r\n";
             $error_log_msg .= $gql->query . "\r\n";
-            $error_log_msg .= print_r($gql->variables, true) . "\r\n";
-            $error_log_msg .= json_encode($gql->variables) . "\r\n";
+            $error_log_msg .= wp_json_encode($this->redact_variables($gql->variables)) . "\r\n";
             $error_log_msg .= print_r($backtrace, true) . "\r\n";
 
             propel_log($error_log_msg . "\r\n");

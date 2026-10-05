@@ -2,7 +2,6 @@
 
 <?php
 
-use Propeller\Includes\Enum\PdpNewWindow;
 use Propeller\Includes\Enum\SsoProviders;
 
 $ref = 'Propeller\Custom\Includes\Enum\SsoProviders';
@@ -26,7 +25,7 @@ $sso_providers = class_exists($ref, true)
         <div class="col-12 col-md-10 col-lg-9">
             <form method="POST" class="propel-admin-form propeller-general-form border rounded-lg" action="#" id="propel_behavior_form">
                 <input type="hidden" id="setting_id" name="setting_id" value="<?php echo isset($behavior_result->id) ? esc_attr($behavior_result->id) : 0; ?>">
-                <input type="hidden" name="action" value="save_propel_behavior">
+                <input type="hidden" name="action" value="propel_save_behavior">
                 <h2 class="propel-subtitle pt-0 font-weight-semibold">
                     <?php echo wp_kses_post(__('Basic Configuration', 'propeller-ecommerce-v2')); ?>
                 </h2>
@@ -48,6 +47,40 @@ $sso_providers = class_exists($ref, true)
                             <?php $countries = propel_get_countries(); ?>
                             <?php foreach ($countries as $abbr => $name) { ?>
                                 <option value="<?php echo esc_attr($abbr); ?>" <?php echo ($behavior_result->icp_country == $abbr) ? 'selected="selected"' : ''; ?>><?php echo esc_html($name) . ' (' . esc_html($abbr) . ')'; ?></option>
+                            <?php } ?>
+                        </select>
+                    </div>
+                    <div class="form-group col-md-6">
+                        <label class="font-weight-medium" for="purge_logs">
+                            <?php echo wp_kses_post(__('Purge logs', 'propeller-ecommerce-v2')); ?>
+
+                        </label>
+                        <span class="help-tooltip" data-bs-toggle="tooltip" data-bs-placement="top" title="<?php echo wp_kses_post(__('How long archived error logs are kept before they are deleted. The active log is archived automatically once it grows too large.', 'propeller-ecommerce-v2')); ?>">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-help h-4 w-4 text-muted-foreground cursor-help" data-state="closed">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                                <path d="M12 17h.01"></path>
+                            </svg>
+                        </span>
+                        <?php
+                        // 0 keeps every archive. Spelled out rather than built from a
+                        // loop so each label is its own translatable string and
+                        // languages with real plural rules can render them properly.
+                        $purge_logs_options = [
+                            0 => __('Never', 'propeller-ecommerce-v2'),
+                            1 => __('1 month', 'propeller-ecommerce-v2'),
+                            2 => __('2 months', 'propeller-ecommerce-v2'),
+                            3 => __('3 months', 'propeller-ecommerce-v2'),
+                            4 => __('4 months', 'propeller-ecommerce-v2'),
+                            5 => __('5 months', 'propeller-ecommerce-v2'),
+                            6 => __('6 months', 'propeller-ecommerce-v2'),
+                        ];
+
+                        $purge_logs_selected = isset($behavior_result->purge_logs) ? (int) $behavior_result->purge_logs : 3;
+                        ?>
+                        <select name="purge_logs" id="purge_logs" class="form-control">
+                            <?php foreach ($purge_logs_options as $purge_logs_value => $purge_logs_label) { ?>
+                                <option value="<?php echo esc_attr($purge_logs_value); ?>" <?php selected($purge_logs_selected, $purge_logs_value); ?>><?php echo esc_html($purge_logs_label); ?></option>
                             <?php } ?>
                         </select>
                     </div>
@@ -483,39 +516,6 @@ $sso_providers = class_exists($ref, true)
                         </span>
                     </div>
                 </div>
-                <div class="row g-3">
-                    <div class="form-group col-12 pb-0">
-                        <label class="font-weight-medium">
-                            <?php echo wp_kses_post(__('Product page tab behavior', 'propeller-ecommerce-v2')); ?>
-
-                        </label>
-                        <span class="help-tooltip" data-bs-toggle="tooltip" data-bs-placement="top" title="<?php echo wp_kses_post(__('Control whether customers can toggle product detail pages to open in new tabs while browsing catalog pages', 'propeller-ecommerce-v2')); ?>">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-help h-4 w-4 text-muted-foreground cursor-help" data-state="closed">
-                                <circle cx="12" cy="12" r="10"></circle>
-                                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
-                                <path d="M12 17h.01"></path>
-                            </svg>
-                        </span>
-                    </div>
-                </div>
-                <div class="row g-3">
-                    <div class="form-group col-12 pb-0">
-                        <div class="row">
-                            <div class="col-12">
-                                <input type="radio" class="border form-control" id="pdp_new_window_<?php echo esc_attr(PdpNewWindow::DEFAULT_ON); ?>" name="pdp_new_window" value="<?php echo esc_attr(PdpNewWindow::DEFAULT_ON); ?>" <?php echo intval($behavior_result->pdp_new_window) == PdpNewWindow::DEFAULT_ON ? 'checked' : ''; ?>>
-                                <label class="font-weight-normal" for="pdp_new_window_<?php echo esc_attr(PdpNewWindow::DEFAULT_ON); ?>"><?php echo wp_kses_post(__('On (PDP pages will open in new tab)', 'propeller-ecommerce-v2')); ?></label>
-                            </div>
-                            <div class="col-12">
-                                <input type="radio" class="border form-control" id="pdp_new_window_<?php echo esc_attr(PdpNewWindow::DEFAULT_OFF); ?>" name="pdp_new_window" value="<?php echo esc_attr(PdpNewWindow::DEFAULT_OFF); ?>" <?php echo intval($behavior_result->pdp_new_window) == PdpNewWindow::DEFAULT_OFF ? 'checked' : ''; ?>>
-                                <label class="font-weight-normal" for="pdp_new_window_<?php echo esc_attr(PdpNewWindow::DEFAULT_OFF); ?>"><?php echo wp_kses_post(__('Off (PDP pages will open regular)', 'propeller-ecommerce-v2')); ?></label>
-                            </div>
-                            <div class="col-12">
-                                <input type="radio" class="border form-control" id="pdp_new_window_<?php echo esc_attr(PdpNewWindow::HIDDEN); ?>" name="pdp_new_window" value="<?php echo esc_attr(PdpNewWindow::HIDDEN); ?>" <?php echo intval($behavior_result->pdp_new_window) == PdpNewWindow::HIDDEN ? 'checked' : ''; ?>>
-                                <label class="font-weight-normal" for="pdp_new_window_<?php echo esc_attr(PdpNewWindow::HIDDEN); ?>"><?php echo wp_kses_post(__('Hidden (PDP pages option will remain off and hidden)', 'propeller-ecommerce-v2')); ?></label>
-                            </div>
-                        </div>
-                    </div>
-                </div>
 
 
                 <h2 class="propel-subtitle font-weight-semibold">
@@ -660,6 +660,22 @@ $sso_providers = class_exists($ref, true)
                         <input type="text" class="border form-control" id="track_category_attr" placeholder="<?php echo wp_kses_post(__('Comma separated attribute names', 'propeller-ecommerce-v2')); ?>" name="track_category_attr" value="<?php echo isset($behavior_result->track_category_attr) ? esc_attr($behavior_result->track_category_attr) : ''; ?>">
                     </div>
                 </div>
+                <div class="row g-3">
+                    <div class="form-group col-12 pb-0">
+                        <input type="checkbox" class="border form-control" id="show_legal_guarantee" name="show_legal_guarantee" value="true" <?php echo isset($behavior_result->show_legal_guarantee) && intval($behavior_result->show_legal_guarantee) == 1 ? 'checked' : ''; ?>>
+                        <label class="font-weight-medium" for="show_legal_guarantee">
+                            <?php echo wp_kses_post(__('Show Mandatory European Legal Guarantee link', 'propeller-ecommerce-v2')); ?>
+
+                        </label>
+                        <span class="help-tooltip" data-bs-toggle="tooltip" data-bs-placement="top" title="<?php echo wp_kses_post(__('If checked, a link to the Mandatory European Legal Guarantee is shown on the product detail page and in the checkout summary, in the language of the shop', 'propeller-ecommerce-v2')); ?>">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-help h-4 w-4 text-muted-foreground cursor-help" data-state="closed">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                                <path d="M12 17h.01"></path>
+                            </svg>
+                        </span>
+                    </div>
+                </div>
 
 
                 <h2 class="propel-subtitle font-weight-semibold">
@@ -741,6 +757,62 @@ $sso_providers = class_exists($ref, true)
 
                         </label>
                         <span class="help-tooltip" data-bs-toggle="tooltip" data-bs-placement="top" title="<?php echo wp_kses_post(__('Append the object ID to product and category URLs for improved tracking and consistency', 'propeller-ecommerce-v2')); ?>">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-help h-4 w-4 text-muted-foreground cursor-help" data-state="closed">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                                <path d="M12 17h.01"></path>
+                            </svg>
+                        </span>
+                    </div>
+                </div>
+
+                <h2 class="propel-subtitle font-weight-semibold">
+                    <?php echo wp_kses_post(__('Sitemap', 'propeller-ecommerce-v2')); ?>
+                </h2>
+                <?php
+                // Absent means the sitemaps column has not been added yet, which is
+                // the only case that defaults to all three - once saved, an empty
+                // value is a deliberate "generate nothing".
+                $propel_sitemaps = isset($behavior_result->sitemaps)
+                    ? array_filter(array_map('trim', explode(',', (string) $behavior_result->sitemaps)))
+                    : ['products', 'categories', 'brands'];
+                ?>
+                <div class="row g-3">
+                    <div class="form-group col-md-4 pb-0">
+                        <input type="checkbox" class="border form-control" id="sitemap_products" name="sitemap_products" value="true" <?php echo in_array('products', $propel_sitemaps) ? 'checked' : ''; ?>>
+                        <label class="font-weight-medium" for="sitemap_products">
+                            <?php echo wp_kses_post(__('Generate products sitemap', 'propeller-ecommerce-v2')); ?>
+
+                        </label>
+                        <span class="help-tooltip" data-bs-toggle="tooltip" data-bs-placement="top" title="<?php echo wp_kses_post(__('Include product and cluster detail pages in the generated XML sitemap', 'propeller-ecommerce-v2')); ?>">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-help h-4 w-4 text-muted-foreground cursor-help" data-state="closed">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                                <path d="M12 17h.01"></path>
+                            </svg>
+                        </span>
+                    </div>
+                    <div class="form-group col-md-4 pb-0">
+                        <input type="checkbox" class="border form-control" id="sitemap_categories" name="sitemap_categories" value="true" <?php echo in_array('categories', $propel_sitemaps) ? 'checked' : ''; ?>>
+                        <label class="font-weight-medium" for="sitemap_categories">
+                            <?php echo wp_kses_post(__('Generate categories sitemap', 'propeller-ecommerce-v2')); ?>
+
+                        </label>
+                        <span class="help-tooltip" data-bs-toggle="tooltip" data-bs-placement="top" title="<?php echo wp_kses_post(__('Include catalog category pages in the generated XML sitemap', 'propeller-ecommerce-v2')); ?>">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-help h-4 w-4 text-muted-foreground cursor-help" data-state="closed">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                                <path d="M12 17h.01"></path>
+                            </svg>
+                        </span>
+                    </div>
+                    <div class="form-group col-md-4 pb-0">
+                        <input type="checkbox" class="border form-control" id="sitemap_brands" name="sitemap_brands" value="true" <?php echo in_array('brands', $propel_sitemaps) ? 'checked' : ''; ?>>
+                        <label class="font-weight-medium" for="sitemap_brands">
+                            <?php echo wp_kses_post(__('Generate brands sitemap', 'propeller-ecommerce-v2')); ?>
+
+                        </label>
+                        <span class="help-tooltip" data-bs-toggle="tooltip" data-bs-placement="top" title="<?php echo wp_kses_post(__('Include brand listing pages in the generated XML sitemap. Brands are collected from the products, so this is empty when no products are found', 'propeller-ecommerce-v2')); ?>">
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-help h-4 w-4 text-muted-foreground cursor-help" data-state="closed">
                                 <circle cx="12" cy="12" r="10"></circle>
                                 <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>

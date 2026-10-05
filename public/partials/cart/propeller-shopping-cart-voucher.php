@@ -29,7 +29,7 @@ if (PROPELLER_SHOW_ACTIONCODE) { ?>
                         <div class="add-to-basket">
                             <?php if (empty($cart->actionCode) && empty($cart->vouchers)) { ?>
                                 <form name="add-voucher" class="basket-voucher-form" method="post">
-                                    <input type="hidden" name="action" value="cart_add_action_code">
+                                    <input type="hidden" name="action" value="propel_cart_add_action_code">
                                     <input type="text" name="actionCode" class="form-control required" value="" placeholder="<?php echo esc_attr(__('Your action code', 'propeller-ecommerce-v2')); ?>">
                                     <button type="submit" class="btn-voucher"><?php echo esc_html(__('Add action code', 'propeller-ecommerce-v2')); ?></button>
                                 </form>

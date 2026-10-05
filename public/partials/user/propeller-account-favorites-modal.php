@@ -61,7 +61,7 @@ $is_product_favorite = !is_null($found) && is_array($found) && count($found);
                         <?php } ?>
 
                         <input type="hidden" name="class" value="<?php echo esc_attr($product->class); ?>">
-                        <input type="hidden" name="action" value="delete_favorite">
+                        <input type="hidden" name="action" value="propel_delete_favorite">
 
                         <fieldset>
                             <div class="row form-group">
@@ -101,7 +101,7 @@ $is_product_favorite = !is_null($found) && is_array($found) && count($found);
 
                         <input type="hidden" name="class" value="<?php echo esc_attr($product->class); ?>">
 
-                        <input type="hidden" name="action" value="add_favorite">
+                        <input type="hidden" name="action" value="propel_add_favorite">
 
                         <fieldset>
                             <div class="row form-group">

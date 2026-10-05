@@ -5,6 +5,7 @@ namespace Propeller\Includes\Controller;
 if (! defined('ABSPATH')) exit;
 
 use Propeller\Includes\Enum\AddressType;
+use Propeller\Includes\Enum\AddressTypeCart;
 use Propeller\Includes\Enum\UserTypes;
 use Propeller\Includes\Object\User;
 use stdClass;
@@ -245,6 +246,11 @@ class AddressController extends BaseController
 
         $params = $this->format_params($args);
         $params[$param_name] =  $param_value;
+
+        $icp = $this->derive_address_icp($args);
+
+        if ($icp !== null)
+            $params['icp'] = $icp;
 
         $gql = $this->model->add_address($type, $params);
 
@@ -504,13 +510,6 @@ class AddressController extends BaseController
 
     private function format_params($args)
     {
-        $eu_countries = propel_get_countries('EUCountries.php');
-
-        // Ensure we have an array to prevent errors
-        if (!is_array($eu_countries)) {
-            $eu_countries = [];
-        }
-
         $params = [];
 
         if (isset($args['city']) && !empty($args['city']))
@@ -571,17 +570,47 @@ class AddressController extends BaseController
         if (isset($args['isDefault']) && !empty($args['isDefault']))
             $params['isDefault'] = $args['isDefault'];
 
-        if (
-            UserController::is_propeller_logged_in() &&
-            UserController::user()->get_type() == UserTypes::CONTACT &&
-            isset($args['type']) && $args['type'] == AddressType::DELIVERY
-        )
-            $params['icp'] = in_array($args['country'], array_keys($eu_countries)) && $args['country'] == PROPELLER_ICP_COUNTRY ? 'N' : 'Y';
-
         if (isset($args['id']) && is_numeric($args['id']) && (int) $args['id'] > 0)
             $params['id'] = $args['id'];
 
         return $params;
+    }
+
+    /**
+     * Derive the ICS flag for a delivery address the frontend is creating.
+     *
+     * Returns null when this is not a case the frontend decides, so the caller
+     * can leave `icp` out of the mutation entirely rather than sending a value
+     * the API would store.
+     *
+     * Only ever called from add_address(). On an update the stored flag is left
+     * alone: it is master data and may have been set by hand in the backoffice,
+     * and re-deriving it turned an unrelated edit - a phone number - into a
+     * silent VAT change (TE-1069, NXTOF-180).
+     */
+    private function derive_address_icp($args)
+    {
+        $type = isset($args['type']) ? $args['type'] : null;
+
+        // Checkout step 2 saves an address while `type` still carries the cart
+        // casing ('DELIVERY'); the address book uses 'delivery'. The two enums
+        // are not interchangeable, and comparing against only one of them let
+        // addresses saved from the checkout through with no flag at all.
+        $is_delivery = in_array($type, [AddressType::DELIVERY, AddressTypeCart::DELIVERY], true);
+
+        if (
+            !UserController::is_propeller_logged_in() ||
+            UserController::user()->get_type() != UserTypes::CONTACT ||
+            !$is_delivery ||
+            empty($args['country'])
+        )
+            return null;
+
+        $invoice_address = $this->get_default_address(AddressType::INVOICE);
+
+        // No invoice address to compare against means no intra-community
+        // supply: VAT is charged, which is the recoverable direction.
+        return propel_derive_icp($args['country'], isset($invoice_address->country) ? $invoice_address->country : null);
     }
 
     private function update_user_addresses()

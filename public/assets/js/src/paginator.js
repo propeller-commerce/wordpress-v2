@@ -124,7 +124,7 @@
                 var pathParts = window.location.pathname.split('/');
                 var brandIndex = pathParts.indexOf('brand');
                 if (brandIndex > -1 && pathParts[brandIndex + 1]) {
-                    current.action = 'do_brand';
+                    current.action = 'propel_do_brand';
                     current.manufacturers = pathParts[brandIndex + 1];
                 }
             } else if (propName && propValue) {
@@ -192,7 +192,7 @@
                 var pathParts = window.location.pathname.split('/');
                 var brandIndex = pathParts.indexOf('brand');
                 if (brandIndex > -1 && pathParts[brandIndex + 1]) {
-                    current.action = 'do_brand';
+                    current.action = 'propel_do_brand';
                     current.manufacturers = pathParts[brandIndex + 1];
                 }
             } else if (propName && propValue) {

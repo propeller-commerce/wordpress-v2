@@ -1,8 +1,8 @@
 <?php if ( ! defined( 'ABSPATH' ) ) exit; ?>
 <?php
 
-add_action('wp_ajax_propeller_get_nonce', 'get_nonce');
-add_action('wp_ajax_nopriv_propeller_get_nonce', 'get_nonce');
+add_action('wp_ajax_propel_get_nonce', 'get_nonce');
+add_action('wp_ajax_nopriv_propel_get_nonce', 'get_nonce');
 
 function get_nonce() {
     wp_send_json_success(array(

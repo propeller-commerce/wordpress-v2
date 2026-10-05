@@ -144,11 +144,66 @@ class PropellerTranslations
 		}
 	}
 
+	/**
+	 * Validate a locale before it becomes a filename component.
+	 *
+	 * Accepts the shapes WordPress itself ships - nl, nl_NL, pt_BR,
+	 * de_DE_formal - and nothing containing a separator or a dot, so traversal
+	 * is impossible by construction rather than by filtering.
+	 *
+	 * @param string $locale Raw request value.
+	 * @return string|null The locale, or null when it is not one.
+	 */
+	private function validate_locale($locale)
+	{
+		$locale = sanitize_text_field($locale);
+
+		return preg_match('/^[A-Za-z]{2,3}(_[A-Za-z0-9]{2,8}){0,2}$/', $locale) ? $locale : null;
+	}
+
+	/**
+	 * Validate a backup directory name. backup_languages() creates these as
+	 * gmdate('Y-m-d+H_i_s'), so anything else is not one of ours.
+	 *
+	 * @param string $backup_date Raw request value.
+	 * @return string|null
+	 */
+	private function validate_backup_date($backup_date)
+	{
+		$backup_date = sanitize_text_field($backup_date);
+
+		return preg_match('/^\d{4}-\d{2}-\d{2}\+\d{2}_\d{2}_\d{2}$/', $backup_date) ? $backup_date : null;
+	}
+
+	/**
+	 * Resolve $child inside $parent, or null if it escapes.
+	 *
+	 * Defence in depth behind the pattern checks: even if those are loosened
+	 * later, the resolved path still has to sit under $parent.
+	 *
+	 * @param string $parent Directory that must contain the result.
+	 * @param string $child  Single path segment.
+	 * @return string|null
+	 */
+	private function contained_path($parent, $child)
+	{
+		$parent_real = realpath($parent);
+		$target      = realpath($parent . DIRECTORY_SEPARATOR . $child);
+
+		if (false === $parent_real || false === $target)
+			return null;
+
+		$parent_real = trailingslashit(wp_normalize_path($parent_real));
+		$target      = wp_normalize_path($target);
+
+		return 0 === strpos($target, $parent_real) ? $target : null;
+	}
+
 	public function restore_translations()
 	{
 		$data = PropellerUtils::sanitize($_POST);
 
-		if (isset($data['nonce']) && !wp_verify_nonce(sanitize_key($data['nonce']), 'propel-ajax-nonce')) {
+		if (!isset($data['nonce']) || !wp_verify_nonce(sanitize_key($data['nonce']), 'propel-ajax-nonce')) {
 			die(wp_json_encode([
 				'success' => false,
 				'message' => __('Security check failed', 'propeller-ecommerce-v2')
@@ -172,7 +227,18 @@ class PropellerTranslations
 
 				$backups_dir = $this->get_lang_bkp_dir();
 
-				$selected_bkp = $backups_dir . DIRECTORY_SEPARATOR . wp_unslash($data['backup_date']);
+				// Backup directories are named gmdate('Y-m-d+H_i_s'); anything else
+				// is rejected. Without this, backup_date=../.. copies an arbitrary
+				// tree into the web-readable languages directory.
+				$backup_date = $this->validate_backup_date(wp_unslash($data['backup_date'] ?? ''));
+
+				if (null === $backup_date)
+					throw new Exception(__('Invalid backup.', 'propeller-ecommerce-v2'));
+
+				$selected_bkp = $this->contained_path($backups_dir, $backup_date);
+
+				if (null === $selected_bkp)
+					throw new Exception(__('Invalid backup.', 'propeller-ecommerce-v2'));
 
 				FileHandler::copy_dir($selected_bkp, $this->translations_path);
 
@@ -208,6 +274,9 @@ class PropellerTranslations
 
 	public function load_translations_backups()
 	{
+		if (!isset($_POST['nonce']) || !wp_verify_nonce(sanitize_key($_POST['nonce']), 'propel-ajax-nonce') || !current_user_can('manage_options'))
+			die(wp_json_encode(['success' => false, 'message' => __('Security check failed', 'propeller-ecommerce-v2')]));
+
 		$this->purge_backups();
 
 		$success = true;
@@ -314,7 +383,7 @@ class PropellerTranslations
 	{
 		$_data = PropellerUtils::sanitize($_POST);
 
-		if (isset($_data['nonce']) && !wp_verify_nonce(sanitize_key($_data['nonce']), 'propel-ajax-nonce')) {
+		if (!isset($_data['nonce']) || !wp_verify_nonce(sanitize_key($_data['nonce']), 'propel-ajax-nonce')) {
 			die(wp_json_encode([
 				'success' => false,
 				'message' => __('Security check failed', 'propeller-ecommerce-v2')
@@ -388,7 +457,7 @@ class PropellerTranslations
 		$msg     = '';
 		$count = 0;
 
-		if (isset($_POST['nonce']) && !wp_verify_nonce(sanitize_key($_POST['nonce']), 'propel-ajax-nonce')) {
+		if (!isset($_POST['nonce']) || !wp_verify_nonce(sanitize_key($_POST['nonce']), 'propel-ajax-nonce')) {
 			die(wp_json_encode([
 				'success' => false,
 				'message' => __('Security check failed', 'propeller-ecommerce-v2')
@@ -447,7 +516,7 @@ class PropellerTranslations
 	{
 		$data = PropellerUtils::sanitize($_REQUEST);
 
-		if (isset($data['nonce']) && !wp_verify_nonce(sanitize_key($data['nonce']), 'propel-ajax-nonce')) {
+		if (!isset($data['nonce']) || !wp_verify_nonce(sanitize_key($data['nonce']), 'propel-ajax-nonce')) {
 			die(wp_json_encode([
 				'success' => false,
 				'message' => __('Security check failed', 'propeller-ecommerce-v2')
@@ -476,7 +545,13 @@ class PropellerTranslations
 
 				$this->apply_headers($new_translations);
 
-				$localeName = wp_unslash($data['locale']);
+				// sanitize_text_field() preserves "../", so this value must be matched
+				// against the shape of a locale before it becomes a path component -
+				// otherwise locale=../../uploads/x writes a .po anywhere reachable.
+				$localeName = $this->validate_locale(wp_unslash($data['locale'] ?? ''));
+
+				if (null === $localeName)
+					throw new Exception(__('Invalid locale.', 'propeller-ecommerce-v2'));
 
 				$this->po_generator->generateFile($new_translations, $this->translations_path . DIRECTORY_SEPARATOR . PROPELLER_PLUGIN_NAME . '-' . $localeName . '.po');
 
@@ -503,7 +578,7 @@ class PropellerTranslations
 
 	public function generate_translations()
 	{
-		if (isset($_POST['nonce']) && !wp_verify_nonce(sanitize_key($_POST['nonce']), 'propel-ajax-nonce')) {
+		if (!isset($_POST['nonce']) || !wp_verify_nonce(sanitize_key($_POST['nonce']), 'propel-ajax-nonce')) {
 			die(wp_json_encode([
 				'success' => false,
 				'message' => __('Security check failed', 'propeller-ecommerce-v2')

@@ -25,7 +25,7 @@ window.Propeller || (window.Propeller = {});
             if (item.product.hasOwnProperty('images') && Array.isArray(item.product.images) && item.product.images.length > 0 && item.product.images[0].hasOwnProperty('images') && Array.isArray(item.product.images[0].images) && item.product.images[0].images.length > 0)
                 $(Propeller.Modal.modal).find('.added-item-img').attr('src', item.product.images[0].images[0].url);
             else
-                $(Propeller.Modal.modal).find('.added-item-img').attr('src', 'data:image/svg+xml;base64,PHN2ZyB2ZXJzaW9uPSIxLjIiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDcwIDcwIiB3aWR0aD0iNzAiIGhlaWdodD0iNzAiPgoJPHRpdGxlPk5ldyBQcm9qZWN0PC90aXRsZT4KCTxkZWZzPgoJCTxpbWFnZSAgd2lkdGg9IjcwIiBoZWlnaHQ9IjcwIiBpZD0iaW1nMSIgaHJlZj0iZGF0YTppbWFnZS9wbmc7YmFzZTY0LGlWQk9SdzBLR2dvQUFBQU5TVWhFVWdBQUFFWUFBQUJHQVFNQUFBQkw0SERIQUFBQUFYTlNSMElCMmNrc2Z3QUFBQU5RVEZSRjlmWDFzR21maWdBQUFBOUpSRUZVZUp4allCZ0ZvMkJvQWdBQ3ZBQUJ1R0VYQUFBQUFBQkpSVTVFcmtKZ2dnPT0iLz4KCQk8aW1hZ2Ugd2lkdGg9IjM2IiBoZWlnaHQ9IjM2IiBpZD0iaW1nMiIgaHJlZj0iZGF0YTppbWFnZS9wbmc7YmFzZTY0LGlWQk9SdzBLR2dvQUFBQU5TVWhFVWdBQUFDUUFBQUFrQ0FNQUFBRFczbWlxQUFBQUJHZEJUVUVBQUxHUEMveGhCUUFBQUFGelVrZENBSzdPSE9rQUFBQThVRXhVUlVkd1RNek16TTdPenM3T3pzM056YzNOemMzTnpkWFYxYzNOemM3T3pzM056ZEhSMGMzTnpjM056Yy9QejgzTnpjM056YzNOemMzTnpjek16TFhwdm9FQUFBQVRkRkpPVXdDVE1rYjc1VmdLd1dtMEZNeWdKZkoyaHVBdzd0MU9BQUFCS0VsRVFWUTR5N1hVMlphRElBd0FVSVFnYTlqeS8vODZJRlphb2NkNW1NbUxwM0pyUWd3eTloU21xR2REOXQrTTRxSUZWOE5NQmUyUmVrVHgzVURNcGtXT0lHYWphamdETXB5L2c0emgwemlVUFluazF6MmVEc09MUGYvbnllTldJN25QM0ZhcHJLbTNraE11OXQ1TXV5YmEreGJFV0hNR0xTWjFHZVlvZHpSS1NaR2d4Tnh6V1YzclViVGRFSklXUFpldUQ2TzJQaUZ6VnRlTVl4eGFPWGZrb3I5TXFDMXo3ZjRkN1RSeWhWN3ZqRGE0REdQRnJwRXR3ekR0MXdqak1NenJOVXJiTUE2Mk5WTERzUHg2RFZPZmhoSHdtdHFwQmEwL2JSSlVndUxXNk9pekJJMDZrcjZtNWhPSkk1ZkFFb3ZkMzJhMm8vMllHQUYrZVZBRHBYNnB5OStNcytjMk56eE04SElPR0llekdZVjZFV2plakhzNjczOW00ck5oOGhlRzhlZVBIZnNCR3VNUlc5SEFiWnNBQUFBQVNVVk9SSzVDWUlJPSIvPgoJPC9kZWZzPgoJPHN0eWxlPgoJPC9zdHlsZT4KCTx1c2UgaWQ9IkJhY2tncm91bmQiIGhyZWY9IiNpbWcxIiB4PSIwIiB5PSIwIiAvPgoJPHVzZSBpZD0iZ3JvdXAtMTQiIGhyZWY9IiNpbWcyIiB0cmFuc2Zvcm09Im1hdHJpeCgxLDAsMCwxLDE3LDE3KSIvPgo8L3N2Zz4=');
+                $(Propeller.Modal.modal).find('.added-item-img').attr('src', PropellerHelper.no_image);
           
             var product_name = item.product.name.filter(function(name) {
                 return name.language == PropellerHelper.language;
@@ -115,7 +115,13 @@ window.Propeller || (window.Propeller = {});
         fillModalData: function (item) {
 
             $('.added-item-img').remove();
-            $('.image').html('<img src="' + item.product.images[0].images[0].url + '" />');
+
+            var imageUrl = (item.product && Array.isArray(item.product.images) && item.product.images.length > 0
+                && Array.isArray(item.product.images[0].images) && item.product.images[0].images.length > 0)
+                ? item.product.images[0].images[0].url
+                : PropellerHelper.no_image;
+
+            $('.image').html('<img src="' + imageUrl + '" />');
 
             $('.added-item-name').html(item.bundle.name);
             $('.product-sku').remove();

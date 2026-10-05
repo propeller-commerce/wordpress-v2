@@ -61,6 +61,9 @@ class OrderModel extends BaseModel
                 public
                 invalid
                 invalidationReason
+                sources {
+                    id
+                }
                 total {
                     ... WPOrderTotalsFragment
                 }  
@@ -255,7 +258,7 @@ class OrderModel extends BaseModel
             fragment WPOrderInvoicesFragment on Order {
                 id
                 status
-                date
+                createdAt
                 validUntil
                 statusDate
                 paymentData {
@@ -325,22 +328,6 @@ class OrderModel extends BaseModel
         return $return;
     }
 
-    public function order_cofirm_email($arguments)
-    {
-        $str_args = $this->parse_arguments($arguments);
-
-        $gql = "
-            query {
-                orderSendConfirmationEmail($str_args) {
-                    messageId
-                    success
-                }
-            }
-        ";
-
-        return $gql;
-    }
-
     public function change_status($order_args, $images_args, $language)
     {
         $product_track_attributes = self::product_track_attributes();
@@ -396,7 +383,6 @@ class OrderModel extends BaseModel
                 createdAt
                 email
                 emailDate
-                externalId
                 id
                 reference
                 remarks
@@ -440,6 +426,10 @@ class OrderModel extends BaseModel
                     attachments {
                         ... WPOrderMediaAttachmentsFragment
                     }
+                }
+                sources {
+                    id
+                    name 
                 }
             }
         ';

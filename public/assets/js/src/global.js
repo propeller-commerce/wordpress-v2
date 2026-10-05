@@ -189,11 +189,17 @@ window.Propeller.product_container = '#propeller-product-list';
             });
         },
         get_nonce: function() {
-            $.ajax({
+            // Share one in-flight request. Every widget on the page can reach this
+            // concurrently; without the guard each one starts its own POST and the
+            // last response to land wins, rejecting the requests already sent.
+            if (window.nonceReady && window.nonceReady.state() === 'pending')
+                return window.nonceReady;
+
+            window.nonceReady = $.ajax({
                 url: PropellerHelper.ajax_url,
                 method: 'POST',
                 data: {
-                    action: 'propeller_get_nonce'
+                    action: 'propel_get_nonce'
                 },
                 success: function(response) {
                     if (response.success) {
@@ -201,6 +207,8 @@ window.Propeller.product_container = '#propeller-product-list';
                     }
                 }
             });
+
+            return window.nonceReady;
         }
     }
 
@@ -250,6 +258,21 @@ window.Propeller.product_container = '#propeller-product-list';
 
     $(function() {
         Propeller.Global.convertLocalDates();
+
+        // Record this product or cluster as viewed. Done here rather than while the
+        // page renders, because a response that sets a cookie can never be stored by
+        // a full-page cache - which used to mean a product was only cached once some
+        // visitor viewed it twice.
+        if (PropellerHelper.recently_viewed_ref) {
+            Propeller.Ajax.call({
+                url: PropellerHelper.ajax_url,
+                method: 'POST',
+                data: {
+                    action: 'propel_track_recently_viewed',
+                    ref: PropellerHelper.recently_viewed_ref
+                }
+            });
+        }
     });
 
 }(window.jQuery, window, document))

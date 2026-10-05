@@ -2,7 +2,7 @@
 
 namespace Propeller\Includes\Controller;
 
-if ( ! defined( 'ABSPATH' ) ) exit;
+if (! defined('ABSPATH')) exit;
 
 use Exception;
 use Propeller\Includes\Enum\AddressTypeCart;
@@ -43,45 +43,6 @@ class ShoppingCartController extends BaseController
         parent::__construct();
 
         $this->model = $this->load_model('shoppingCart');
-
-        add_filter('template_redirect', [$this, 'clear_carts_request']);
-        add_filter('template_redirect', [$this, 'oci_results']);
-        add_filter('template_redirect', [$this, 'cxml_results']);
-    }
-
-    public function oci_results()
-    {
-        global $wp;
-
-        if ((isset($wp->query_vars['pagename']) && $wp->query_vars['pagename'] == 'oci_results') || (isset($wp->query_vars['name']) && $wp->query_vars['name'] == 'oci_results')) {
-            var_dump($_REQUEST);
-            wp_die();
-        }
-    }
-
-    public function cxml_results()
-    {
-        global $wp;
-
-        if ((isset($wp->query_vars['pagename']) && $wp->query_vars['pagename'] == 'cxml_results') || (isset($wp->query_vars['name']) && $wp->query_vars['name'] == 'cxml_results')) {
-            echo '<pre>';
-            echo wp_kses_post(htmlspecialchars_decode(urldecode(stripslashes($_REQUEST['cxml-urlencoded']))));
-            echo '</pre>';
-            wp_die();
-        }
-    }
-
-    public function clear_carts_request()
-    {
-        if (strpos($_SERVER['REQUEST_URI'], 'clear_carts') !== false) {
-            $responses = [];
-
-            $responses[] = $this->clear_carts();
-
-            var_dump($responses);
-
-            die;
-        }
     }
 
     public function init_cart($cart_start = false)
@@ -612,30 +573,32 @@ class ShoppingCartController extends BaseController
         $icp = 'N';
 
         if (UserController::is_propeller_logged_in()) {
-            $eu_countries = propel_get_countries('EUCountries.php');
-
-            // if address has ICP set
-            if (isset($address['icp'])) {
-                // check if the delivery address country is in the array of EU countries and set the ICP of that address (Y or N)
-                if (in_array($address['country'], array_keys($eu_countries)))
-                    $icp = $address['icp'];
-                else // if not in the EU then ICP is set to N
-                    $icp = 'N';
+            // The flag stored on the API address is leading - it may have been set
+            // by hand in the backoffice. The AJAX handlers strip any posted value,
+            // so an icp here always came from an address object.
+            //
+            // Anything other than Y or N is not a decision. AddressController's
+            // blank address scaffold seeds icp = '', and isset('') is true, so
+            // without this test the empty string was forwarded to the API.
+            if (isset($address['icp']) && in_array($address['icp'], ['Y', 'N'], true)) {
+                // A delivery inside the home country, or outside the EU, is never
+                // an intra-community supply - whatever the address says.
+                $icp = propel_is_foreign_eu_country($address['country'] ?? null)
+                    ? $address['icp']
+                    : 'N';
             } else {
-                // If address doesn't have ICP set if following conditions meet (probably a new delivery address): 
-                // - user is contact 
-                // - AND address type is delivery 
-                // - AND order type is regular
-                // = set ICP to N if delivery address country is in the EU and it's equal to the selected ICP country in the settings
-                //   (plugin settings -> behavior -> "Shop home country")
-                // = set ICP to Y in every other case
+                $this->init_cart();
+                $invoice_address = $this->get_invoice_address();
+
                 if (
-                    UserController::user()->get_type() == UserTypes::CONTACT &&
-                    isset($address['type']) && $address['type'] == AddressTypeCart::DELIVERY &&
-                    SessionController::has(PROPELLER_ORDER_TYPE) &&
-                    SessionController::get(PROPELLER_ORDER_TYPE) == $this->get_order_types()->items[OrderType::REGULAR]->value
+                    SessionController::has(PROPELLER_ORDER_TYPE) && UserController::user()->get_type() == UserTypes::CONTACT &&
+                    (SessionController::get(PROPELLER_ORDER_TYPE) == $this->get_order_types()->items[OrderType::REGULAR]->value ||
+                        SessionController::get(PROPELLER_ORDER_TYPE) == $this->get_order_types()->items[OrderType::DROPSHIPMENT]->value) &&
+                    isset($address['type']) && $address['type'] == AddressTypeCart::DELIVERY
                 ) {
-                    $icp = in_array($address['country'], array_keys($eu_countries)) && $address['country'] == PROPELLER_ICP_COUNTRY ? 'N' : 'Y';
+                    $icp = propel_derive_icp($address['country'] ?? null, $invoice_address->country ?? null);
+                } else {
+                    $icp = 'N';
                 }
             }
         }
@@ -982,7 +945,7 @@ class ShoppingCartController extends BaseController
         $action = !empty($_POST['action']) ? sanitize_text_field($_POST['action']) : null;
 
         if ($action === 'upload_excel_file' && !empty($_FILES['attachment']['tmp_name'])) {
-            $file = wp_upload_bits($_FILES['attachment']['name'], null, file_get_contents($_FILES['attachment']['tmp_name']));
+            $file = wp_upload_bits(sanitize_file_name($_FILES['attachment']['name']), null, file_get_contents($_FILES['attachment']['tmp_name']));
 
             if ($file['error'] != false) {
                 return [];
@@ -996,16 +959,18 @@ class ShoppingCartController extends BaseController
             $sheetData = $spreadsheet->getActiveSheet()->toArray(null, true, true, true);
 
             if (is_array($sheetData)) {
-                $index = 0;
                 foreach ($sheetData as $data) {
-                    if ($index > 1) {
-                        $values[] = [
-                            'code' => trim($data['A']),
-                            'quantity' => (int) trim($data['B'])
-                        ];
+                    $code = isset($data['A']) ? trim((string) $data['A']) : '';
+                    $quantity = isset($data['B']) ? trim((string) $data['B']) : '';
+
+                    if ($code === '' || !is_numeric($quantity)) {
+                        continue;
                     }
 
-                    $index++;
+                    $values[] = [
+                        'code' => $code,
+                        'quantity' => (int) $quantity
+                    ];
                 }
             }
         }
@@ -1131,38 +1096,6 @@ class ShoppingCartController extends BaseController
         }
     }
 
-    public function set_user()
-    {
-        $type = 'cartSetUser';
-
-        if (UserController::is_contact()) {
-            $params['contactId'] = SessionController::get(PROPELLER_USER_DATA)->userId;
-            $params['companyId'] = SessionController::get(PROPELLER_CONTACT_COMPANY_ID);
-        } else if (UserController::is_customer()) {
-            $params['customerId'] = SessionController::get(PROPELLER_USER_DATA)->userId;
-        }
-
-        $images_fragment = Media::get([
-            'name' => MediaImagesType::SMALL,
-            'offset' => 1
-        ], MediaType::IMAGES);
-
-        $gql = $this->model->set_user(
-            $this->cart_id,
-            $params,
-            $images_fragment,
-            PROPELLER_LANG
-        );
-
-        $cartData = $this->query($gql, $type);
-
-        SessionController::set(PROPELLER_CART_USER_SET, true);
-
-        $this->postprocess($cartData);
-
-        return $cartData;
-    }
-
     public function add_item($quantity, $product_id, $cluster_id = null, $notes = '', $price = null, $child_items = [])
     {
         $this->init_cart(true);
@@ -1271,6 +1204,9 @@ class ShoppingCartController extends BaseController
             $postprocess->message = $cartData[0]['message'];
         }
 
+        if (!$this->response || !is_object($this->response))
+            $this->response = new stdClass();
+
         $this->response->postprocess = $postprocess;
 
         return $this->response;
@@ -1321,6 +1257,9 @@ class ShoppingCartController extends BaseController
             $postprocess->message = $cartData;
             $postprocess->error = true;
         }
+
+        if (!$this->response || !is_object($this->response))
+            $this->response = new stdClass();
 
         $this->response->postprocess = $postprocess;
 
@@ -1411,74 +1350,6 @@ class ShoppingCartController extends BaseController
                 apply_filters('propel_ga4_fire_event', $fire_action);
                 $postprocess->analytics = ob_get_clean();
             }
-        } else {
-            $this->response = new stdClass();
-
-            $postprocess->message = $cartData;
-            $postprocess->error = true;
-        }
-
-        $this->response->postprocess = $postprocess;
-
-        return $this->response;
-    }
-
-    public function update_items($item_id, $quantity, $notes, $items)
-    {
-        if (!$this->cart)
-            $this->init_cart();
-
-        $type = 'cartUpdateItems';
-
-        $params = [
-            'cartId' => $this->cart_id,
-            'items' => []
-        ];
-
-        foreach ($items as $arr_item_id => $item_price) {
-            $item = [
-                'notes' => $notes,
-                'itemId' => $arr_item_id
-            ];
-
-            if ($arr_item_id == $item_id)
-                $item['quantity'] = $quantity;
-
-            if ($item_price)
-                $item['price'] = $item_price;
-
-            $params['items'][] = $item;
-        }
-
-        $images_fragment = Media::get([
-            'name' => MediaImagesType::SMALL,
-            'offset' => 1
-        ], MediaType::IMAGES);
-
-        $gql = $this->model->update_items(
-            $params,
-            $images_fragment,
-            PROPELLER_LANG
-        );
-
-        $cartData = $this->query($gql, $type);
-
-        $postprocess = new stdClass();
-
-        if (is_object($cartData)) {
-            $this->postprocess($cartData);
-
-            $postprocess->badge = $this->get_items_count();
-            $postprocess->message = __("Item updated", 'propeller-ecommerce-v2');
-            $postprocess->totals = $this->get_totals();
-            $postprocess->items = $this->get_items();
-            $postprocess->postageData = $this->get_postage_data();
-            $postprocess->taxLevels = $this->get_tax_levels();
-            $postprocess->error = false;
-
-            ob_start();
-            require $this->load_template('templates', '/propeller-shopping-cart.php');
-            $postprocess->content = ob_get_clean();
         } else {
             $this->response = new stdClass();
 
@@ -1905,7 +1776,11 @@ class ShoppingCartController extends BaseController
 
             SessionController::set(PROPELLER_ORDER_TYPE, $order_type);
 
-            SessionController::set(PROPELLER_ORDER_STATUS_TYPE, OrderStatus::ORDER_STATUS_NEW);
+            // The order *type* (regular/dropshipment/pickup) is independent of whether
+            // this cart is an order or a quote request, and cart_step_2() calls this on
+            // every delivery-step submit - resetting the status here silently turned a
+            // quote request into an order. clear_cart() and postprocess_login() are the
+            // two places that legitimately reset it.
 
             if ($update_addresses) {
                 $this->set_user_default_cart_address();
@@ -2120,15 +1995,19 @@ class ShoppingCartController extends BaseController
 
         $available_order_types = [];
 
-        foreach ($order_types->items as $order_type)
-            $available_order_types[] = $order_type->value;
+        if (is_object($order_types) && isset($order_types->items)) {
+            foreach ($order_types->items as $order_type)
+                $available_order_types[] = $order_type->value;
+        }
 
-        if (
-            !SessionController::has(PROPELLER_ORDER_TYPE) ||
-            (SessionController::has(PROPELLER_ORDER_TYPE) && $selected_order_type != SessionController::get(PROPELLER_ORDER_TYPE)) ||
-            !in_array($selected_order_type, $available_order_types)
-        )
-            $this->change_order_type($this->get_order_types()->items[OrderType::REGULAR]->value, false);
+        if (!empty($selected_order_type) && in_array($selected_order_type, $available_order_types)) {
+            if (!SessionController::has(PROPELLER_ORDER_TYPE) || SessionController::get(PROPELLER_ORDER_TYPE) != $selected_order_type)
+                SessionController::set(PROPELLER_ORDER_TYPE, $selected_order_type);
+
+            return;
+        }
+
+        $this->change_order_type($this->get_order_types()->items[OrderType::REGULAR]->value, false);
     }
 
     public function load_item_crossupsells($product_id, $crossupsell_types)
@@ -2173,14 +2052,19 @@ class ShoppingCartController extends BaseController
         if (!$this->cart)
             $this->init_cart();
 
-        $default_paymethods = explode(',', PROPELLER_ONACCOUNT_PAYMENTS);
+        // array_filter drops the empty entry explode() yields for a blank setting:
+        // explode(',', '') returns [''], never [], so a bare count() check below would
+        // always pass and resolve the paymethod to '' instead of the default.
+        $default_paymethods = array_values(array_filter(array_map('trim', explode(',', (string) PROPELLER_ONACCOUNT_PAYMENTS)), 'strlen'));
         $is_request = false;
 
         $will_do_payment = false;
 
         $payment_controller = new PaymentController();
 
-        $payMethod = !empty($_POST['payMethod']) ? sanitize_text_field($_POST['payMethod']) : (count($default_paymethods) ? $default_paymethods[0] : PROPELLER_DEFAULT_PAYMETHOD);
+        $payMethod = !empty($_POST['payMethod'])
+            ? sanitize_text_field(wp_unslash($_POST['payMethod']))
+            : (count($default_paymethods) ? $default_paymethods[0] : PROPELLER_DEFAULT_PAYMETHOD);
 
         $paymentData = $this->get_payment_data();
         $postageData = $this->get_postage_data();
@@ -2263,20 +2147,24 @@ class ShoppingCartController extends BaseController
         $postprocess = new stdClass();
 
         if (is_object($cartData)) {
+            $orderController = new OrderController();
+            $order_data = $orderController->get_order_minimal($cartData->cartOrderId);
+
             $payment_controller = new PaymentController();
             $redirect_url = $this->buildUrl('', PageController::get_slug(PageType::THANK_YOU_PAGE)) . '?order_id=' . $cartData->cartOrderId;
 
             if (!in_array($payMethod, $default_paymethods) && $payment_controller->has_providers() && !$is_request) {
-
+                $debtor_id = UserController::get_debtor_id();
+                
                 $payment_args = [
                     "user_id" => UserController::is_propeller_logged_in() && SessionController::has(PROPELLER_USER_ID) ? SessionController::get(PROPELLER_USER_ID) : PROPELLER_ANONYMOUS_USER,
                     "method" => $payMethod,
                     "order_id" => $cartData->cartOrderId,
-                    "amount" => sprintf("%.2F", number_format($cartData->order->total->net, 2, '.', '')),
+                    "amount" => sprintf("%.2F", number_format($order_data->total->net, 2, '.', '')),
                     "currency" => "EUR",    // TODO: check how to make this dynamic
                     "redirect_url" => $this->buildUrl(PageController::get_slug(PageType::PAYMENT_CHECK_PAGE), '') . '?order_id=' . $cartData->cartOrderId,
                     "cancel_url" => $this->buildUrl(PageController::get_slug(PageType::PAYMENT_CANCELLED_PAGE), '') . '?order_id=' . $cartData->cartOrderId,
-                    "description" => "Order $cartData->cartOrderId " . (isset(SessionController::get(PROPELLER_USER_DATA)->debtorId) && !empty(SessionController::get(PROPELLER_USER_DATA)->debtorId) ? "| " . SessionController::get(PROPELLER_USER_DATA)->debtorId : "") . " - payment",
+                    "description" => "Order $cartData->cartOrderId | " . $debtor_id . " - payment",
                     "user_data" => UserController::is_propeller_logged_in() ? SessionController::get(PROPELLER_USER_DATA) : null,
                     "cart" => SessionController::get(PROPELLER_CART),
                     'locale' => $this->get_locale(),
@@ -2297,9 +2185,6 @@ class ShoppingCartController extends BaseController
 
                 $will_do_payment = true;
             } else {
-                $orderController = new OrderController();
-                $order_data = $cartData->order;
-
                 if ($order_data->status == OrderStatus::ORDER_STATUS_NEW) {
                     $orderController->change_status([
                         'order_id' => $cartData->cartOrderId,
@@ -2332,7 +2217,7 @@ class ShoppingCartController extends BaseController
 
             $this->response = new stdClass();
 
-            $this->response->order = $cartData->order;
+            $this->response->order = $order_data;
             $this->response->cartOrderId = $cartData->cartOrderId;
 
             FlashController::add(PROPELLER_ORDER_PLACED, $cartData->cartOrderId);
@@ -2665,7 +2550,8 @@ class ShoppingCartController extends BaseController
         if (isset($args['street']) && !empty($args['street']))
             $params['street'] = str_replace('"', '\"', $args['street']);
 
-        $params['icp'] = apply_filters('propel_ics_icp', $args);
+        if (Usercontroller::is_propeller_logged_in() && Usercontroller::is_contact())
+            $params['icp'] = apply_filters('propel_ics_icp', $args);
 
         if (isset($args['phone']) && !empty($args['phone']))
             $params['phone'] = strval($args['phone']);
@@ -2706,32 +2592,31 @@ class ShoppingCartController extends BaseController
         ];
 
         $params['page'] = 1;
-        $params['offset'] = 1000;
+        $params['offset'] = 100;
 
-        $cartUserData = $this->get_carts($params);
+        // Adopts the user's most recent open cart, or starts a fresh one if they have
+        // none. Either way a cart is active in the session afterwards, so a captured
+        // guest cart must be merged in regardless of which path ran.
+        $this->get_carts($params);
 
-        if ($cartUserData) {
-            if ($guest_cart) {
-                $merge_result = $this->merge_guest_cart($guest_cart, SessionController::get(PROPELLER_CART)->cartId);
+        if ($guest_cart) {
+            $merge_result = $this->merge_guest_cart($guest_cart);
 
-                if ($merge_result->error) {
-                    $result->error = true;
+            if ($merge_result->error) {
+                $result->error = true;
+                $result->message = implode(' ', $merge_result->messages);
 
-                    if (!$merge_result)
-                        propel_log('Some cart items could not be merged: ' . SessionController::get(PROPELLER_CART)->cartId);
-                }
+                propel_log('Some cart items could not be merged into cart: ' . ($this->cart_id ?: 'unknown'));
             }
+        }
 
-            // $this->update_cart_prices(SessionController::get(PROPELLER_CART));
+        // $this->update_cart_prices(SessionController::get(PROPELLER_CART));
 
-            if (empty($this->cart->invoiceAddress->street)) {
-                try {
-                    $this->set_user_default_cart_address();
-                } catch (Exception $ex) {
-                }
+        if (is_object($this->cart) && empty($this->cart->invoiceAddress->street)) {
+            try {
+                $this->set_user_default_cart_address();
+            } catch (Exception $ex) {
             }
-        } else {
-            $result = $this->start();
         }
 
         return $result;
@@ -2751,15 +2636,6 @@ class ShoppingCartController extends BaseController
             return $cartData;
 
         if (is_object($cartData) && $cartData->itemsFound > 0) {
-            // foreach ($cartData->items as $c) {
-            //     $delres = $this->delete_cart($c->cartId);
-
-            //     var_dump("deleting cart {$c->cartId}");
-            //     var_dump($delres);
-            // }
-
-            // die;
-
             $this->clear_cart();
 
             $user_cart = $this->get_user_cart($cartData->items[$cartData->itemsFound - 1]->cartId);
@@ -2769,11 +2645,12 @@ class ShoppingCartController extends BaseController
             SessionController::set(PROPELLER_CART_INITIALIZED, true);
 
             return true;
-        } else {
-            $this->start();
-
-            return true;
         }
+
+        // No existing cart for this user: start a fresh one. Returning false tells
+        // init_user_cart() a new cart was created, so a captured guest cart still
+        // needs merging into it.
+        $this->start();
 
         return false;
     }
@@ -2840,7 +2717,7 @@ class ShoppingCartController extends BaseController
         return $responses;
     }
 
-    public function merge_guest_cart($old_cart, $new_cart_id)
+    public function merge_guest_cart($old_cart)
     {
         $result = new stdClass();
         $result->error = false;
@@ -3060,7 +2937,7 @@ class ShoppingCartController extends BaseController
     {
         if (!$this->cart) $this->init_cart();
 
-        return $this->cart->dateCreated;
+        return $this->cart->createdAt;
     }
 
     public function get_notes()

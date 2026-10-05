@@ -7,7 +7,7 @@ use Propeller\Includes\Enum\PageType;
     <div class="row">
         <div class="col-12 mx-auto">
             <form name="login" class="form-handler login-form page-login-form forgot-password-form" method="post">
-                <input type="hidden" name="action" value="forgot_password">
+                <input type="hidden" name="action" value="propel_forgot_password">
                 <fieldset class="personal ps-0">
                     <div class="row form-group">
                         <div class="col-form-fields col-12">

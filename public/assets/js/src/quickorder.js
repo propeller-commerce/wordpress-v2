@@ -15,7 +15,23 @@
             this.init_quantity();
             this.init_form();
 
-            $('#nonce').val($('meta[name=security]').attr('content'));
+            // Nonces are session-bound and come from propel_get_nonce, not from page
+            // markup. The Excel upload posts as a real form, so its _wpnonce field is
+            // stamped here too once the fetch settles.
+            //
+            // Until it settles the field still holds the render-time nonce, which the
+            // server rejects - so hold the upload button rather than let a click in
+            // that window fail its security check with no explanation.
+            var $upload = $('.propeller-quick-order #upload-excel').prop('disabled', true);
+
+            Propeller.Global.get_nonce().always(function () {
+                var current_nonce = Propeller.Ajax.resolve_nonce() || '';
+
+                $('#nonce').val(current_nonce);
+                $('.propeller-quick-order input[name="_wpnonce"]').val(current_nonce);
+
+                $upload.prop('disabled', false);
+            });
         },
         handle_file_upload: function() {
             var fileName= $(this).val().split('\\').pop();
@@ -155,7 +171,7 @@
                             url: PropellerHelper.ajax_url,
                             method: 'POST',
                             data: {
-                                action: 'quick_product_search',
+                                action: 'propel_quick_product_search',
                                 subaction: 'quick_order',
                                 sku: query,
                                 offset: 0

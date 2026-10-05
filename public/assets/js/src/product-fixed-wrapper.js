@@ -100,14 +100,16 @@
             var data_type = $(obj).data('tab');
             var data_id = $(obj).data('id');
             var data_loaded = $(obj).data('loaded');
+            var data_loading = $(obj).data('loading');
 
-            if (typeof data_type != 'undefined' && !data_loaded) {
+            if (typeof data_type != 'undefined' && !data_loaded && !data_loading) {
+                $(obj).data('loading', true);
                 Propeller.Ajax.call({
                     url: PropellerHelper.ajax_url,
                     method: 'POST',
                     data: {
                         id: data_id,
-                        action: 'load_product_' + data_type
+                        action: 'propel_load_product_' + data_type
                     },
                     loading: $('#pane-' + data_type),
                     success: function(data, msg, xhr) {
@@ -126,6 +128,8 @@
                     error: function() {
                         console.log('error', arguments);
                     }
+                }).always(function() {
+                    $(obj).data('loading', false);
                 });
             }
         },
@@ -142,7 +146,7 @@
                     method: 'POST',
                     data: {
                         id: data_id,
-                        action: 'load_product_' + data_type,
+                        action: 'propel_load_product_' + data_type,
                         ppage: $(this).data('page'),
                         offset: $(this).data('offset')
                     },

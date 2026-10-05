@@ -343,7 +343,7 @@ class FavoriteModel extends BaseModel
                     items {
                         ... WPBaseClusterFragment
                         ... on Cluster {
-                            class
+                            class: type
                             clusterId
                             urlId: clusterId
                             defaultProduct {
@@ -402,7 +402,7 @@ class FavoriteModel extends BaseModel
                     items {
                         ... WPBaseClusterFragment
                         ... on Cluster {
-                            class
+                            class: type
                             clusterId
                             urlId: clusterId
                             defaultProduct {

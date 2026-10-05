@@ -38,6 +38,8 @@ $current_sort_order = isset($_REQUEST['sort_order']) ? $_REQUEST['sort_order'] :
 
     <?php if (isset($orders) && sizeof($orders)) { ?>
         <div class="order-sorter">
+            <?php echo esc_html(apply_filters('propel_account_orders_table_search', $orders)); ?>
+            
             <?php echo esc_html(apply_filters('propel_account_orders_table_header', $orders)); ?>
 
             <div class="orders-list propeller-account-list">
@@ -52,9 +54,3 @@ $current_sort_order = isset($_REQUEST['sort_order']) ? $_REQUEST['sort_order'] :
         </div>
     <?php } ?>
 </div>
-
-<style>
-    .orders-sort-mobile {
-        min-width: 200px;
-    }
-</style>

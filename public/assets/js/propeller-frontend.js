@@ -413,13 +413,6 @@ window.Propeller || (window.Propeller = {});
             $('form.basket-voucher-form').off('submit').submit(this.cart_add_action_code);
             $('form.basket-remove-voucher-form').off('submit').submit(this.cart_remove_action_code);
             $('form.delete-basket-item-form').off('submit').submit(this.cart_delete_item);
-            $('form.dropshipment-form').find('select[name="country"]').bind('change' , function(){
-                if($(this).find('option:selected').val() != 'NL') {
-                    $('input[name="icp"]').val("Y");
-                } else {
-                    $('input[name="icp"]').val("N");
-                }
-            });
             $('input[name="order_type"]').off('change').change(this.cart_change_type);
 
             $('form.replenish-form').off('submit').submit(this.replenish);
@@ -1141,21 +1134,31 @@ window.Propeller || (window.Propeller = {});
                     slider.on('set', function(values) {
                         if (!Propeller.Filters.slider_running) {
                             Propeller.Filters.slider_running = true;
-                            var slug = $($el).closest('form').find('input[name="prop_value"]').val();
+                            var $form = $($el).closest('form');
+                            var slug = $form.find('input[name="prop_value"]').val();
+                            var $typeInput = $form.find('input[name$="[type]"]');
 
-                            Propeller.Filters.apply_filter(
-                                [
-                                    {
-                                        name: $min.attr('name'),
-                                        value: values[0]
-                                    },
-                                    {
-                                        name: $max.attr('name'),
-                                        value: values[1]
-                                    },
-                                ], slug, true, function() {
-                                    Propeller.Filters.slider_running = false;
+                            var slider_filters = [
+                                {
+                                    name: $min.attr('name'),
+                                    value: values[0]
+                                },
+                                {
+                                    name: $max.attr('name'),
+                                    value: values[1]
+                                }
+                            ];
+
+                            if ($typeInput.length && $typeInput.val()) {
+                                slider_filters.push({
+                                    name: $typeInput.attr('name'),
+                                    value: $typeInput.val()
                                 });
+                            }
+
+                            Propeller.Filters.apply_filter(slider_filters, slug, true, function() {
+                                Propeller.Filters.slider_running = false;
+                            });
                         }
                     });
 

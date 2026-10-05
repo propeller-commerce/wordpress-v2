@@ -5,6 +5,11 @@ use Propeller\Includes\Enum\PageType;
 use Propeller\Includes\Controller\UserController;
 use Propeller\PropellerHelper;
 
+// A full-page cache turns this off so the stored markup carries no cart state.
+// cart.js calls propel_load_mini_cart on every page load and fills in the real
+// badge and total, so the rendered zeros are replaced either way.
+$items_count = apply_filters('propel_hydrate_mini_cart', true) ? (int) $this->get_items_count() : 0;
+
 ?>
 <svg style="display:none">
     <symbol viewBox="0 0 36 32" id="shape-header-shopping-cart">
@@ -18,17 +23,15 @@ use Propeller\PropellerHelper;
             <svg class="icon icon-shopping-cart">
                 <use class="header-shape-shopping-cart" xlink:href="#shape-header-shopping-cart"></use>
             </svg>
-            <span class="badge"><?php echo esc_html((int) $this->get_items_count()); ?></span>
+            <span class="badge"><?php echo esc_html($items_count); ?></span>
         </span>
         <div class="cart-label">
             <span class="cart-total"><span class="symbol"><?php echo wp_kses_post(PropellerHelper::currency()); ?>&nbsp; </span>
                 <span class="propel-mini-cart-total-price">
-                    <?php if ($this->get_items_count() > 0) {
-                        if ($this->get_total_price() > 0)
-                            echo esc_html(PropellerHelper::formatPrice($this->get_total_price()));
-                        else
-                            echo esc_html(PropellerHelper::formatPrice(0, 00));
-                    } else echo esc_html(PropellerHelper::formatPrice(0, 00)); ?>
+                    <?php if ($items_count > 0 && $this->get_total_price() > 0)
+                        echo esc_html(PropellerHelper::formatPrice($this->get_total_price()));
+                    else
+                        echo esc_html(PropellerHelper::formatPrice(0)); ?>
                 </span>
             </span>
         </div>

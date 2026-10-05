@@ -13,7 +13,7 @@ use Propeller\Includes\Controller\PageController;
 <div class="row">
     <div class="col-12">
         <form name="checkout-notes" class="form-handler checkout-form validate" method="post">
-            <input type="hidden" name="action" value="cart_process" />
+            <input type="hidden" name="action" value="propel_cart_process" />
             <input type="hidden" name="status" value="<?php echo esc_attr(SessionController::get(PROPELLER_ORDER_STATUS_TYPE)); ?>" />
             <input type="hidden" name="payMethod" value="<?php echo esc_attr($cart->paymentData->method); ?>" />
             <input type="hidden" name="carrier" value="<?php echo esc_attr($cart->postageData->carrier); ?>" />
@@ -53,7 +53,17 @@ use Propeller\Includes\Controller\PageController;
                 </fieldset>
             <?php } ?>
 
-            <?php echo esc_html( wp_kses_post(apply_filters('propel_checkout_summary_submit', $this->cart, $this)) ); ?>
+            <div class="row form-group">
+                <div class="col-form-fields col-12">
+                    <div class="row g-3">
+                        <div class="col-12 col-md-8">
+                            <?php apply_filters('propel_legal_guarantee', null); ?>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <?php echo esc_html( wp_kses_post(apply_filters('propel_checkout_summary_submit', $this->cart, $this) ?? '') ); ?>
 
         </form>
     </div>

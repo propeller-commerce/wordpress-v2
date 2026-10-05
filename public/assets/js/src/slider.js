@@ -10,7 +10,7 @@
         },
         process_slider(slider, slider_data) {
             var request_data = {
-                action: 'load_slider_products'
+                action: 'propel_load_slider_products'
             };
 
             for (var key in slider_data) {

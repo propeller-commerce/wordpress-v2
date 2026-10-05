@@ -139,6 +139,7 @@ class Propeller
         'propel_product_stock' => ['ProductController', 'product_stock', 1],
         'propel_product_short_desc' => ['ProductController', 'product_short_desc', 1],
         'propel_product_bulk_prices' => ['ProductController', 'product_bulk_prices', 1],
+        'propel_product_bulk_cost_prices' => ['ProductController', 'product_bulk_cost_prices', 1],
         'propel_product_bundles' => ['ProductController', 'product_bundles', 2],
         'propel_product_crossupsells' => ['ProductController', 'product_crossupsells', 3],
         'propel_product_crossupsell_card' => ['ProductController', 'product_crossupsell_card', 2],
@@ -146,6 +147,10 @@ class Propeller
         'propel_product_add_favorite' => ['ProductController', 'product_add_favorite', 2],
         'propel_product_add_to_basket' => ['ProductController', 'product_add_to_basket', 1],
         'propel_product_add_to_price_request' => ['ProductController', 'product_add_to_price_request', 1],
+
+        // Shared by the product detail page and the checkout summary; the render
+        // method lives on BaseController so both controllers inherit it.
+        'propel_legal_guarantee' => ['ProductController', 'legal_guarantee', 1],
         'propel_product_description' => ['ProductController', 'product_description', 1],
         'propel_product_specifications' => ['ProductController', 'product_specifications', 1],
         'propel_product_downloads' => ['ProductController', 'product_downloads', 1],
@@ -215,6 +220,7 @@ class Propeller
         'propel_account_orders_table' => ['OrderController', 'orders_table', 3],
         'propel_account_orders_table_header' => ['OrderController', 'orders_table_header', 1],
         'propel_account_orders_table_list' => ['OrderController', 'orders_table_list', 3],
+        'propel_account_orders_table_search' => ['OrderController', 'orders_table_search', 1],
         'propel_account_orders_table_list_item' => ['OrderController', 'orders_table_list_item', 2],
         'propel_account_orders_table_list_paging' => ['OrderController', 'orders_table_list_paging', 2],
         'propel_account_quotations_table' => ['OrderController', 'quotations_table', 3],
@@ -443,11 +449,18 @@ class Propeller
         $this->add_filters();
     }
 
-    public function add_shortcodes()
+    /**
+     * Register the storefront shortcodes. Reuse the instances public_hooks() passes:
+     * PropellerFrontend's constructor registers parse_request, so a second one made
+     * RequestHandler::process() run twice. Optional - extensions may call this bare.
+     */
+    public function add_shortcodes($frontend = null, $frontend_extend = null)
     {
-        $frontend = new PropellerFrontend($this->propeller, $this->version);
+        if (!$frontend)
+            $frontend = new PropellerFrontend($this->propeller, $this->version);
 
-        $frontend_extend = class_exists('\Propeller\Custom\ExtendFrontend') ? new \Propeller\Custom\ExtendFrontend($this->propeller, $this->version) : null;
+        if (!$frontend_extend)
+            $frontend_extend = class_exists('\Propeller\Custom\ExtendFrontend') ? new \Propeller\Custom\ExtendFrontend($this->propeller, $this->version) : null;
 
         if (!$this->loader)
             $this->loader = new PropellerLoader();
@@ -599,7 +612,12 @@ class Propeller
             'magic_token_login',
         ];
 
-        if (isset($wp->query_vars['pagename']) && in_array($wp->query_vars['pagename'], $exclusions)) {
+        $current_url = home_url( add_query_arg( array(), $wp->request ) . '/' );
+
+        // Match both pagename and name — magic_token_login_request() accepts either,
+        // so the exclusion must too, or the login page redirect kicks in mid-flow.
+        if ((isset($wp->query_vars['pagename']) && in_array($wp->query_vars['pagename'], $exclusions))
+            || (isset($wp->query_vars['name']) && in_array($wp->query_vars['name'], $exclusions))) {
         } else {
             $login_page = get_page_by_path(PageController::get_slug(PageType::LOGIN_PAGE), OBJECT);
             $sso_login_page = get_page_by_path(PageController::get_slug(PageType::SSO_LOGIN_PAGE), OBJECT);
@@ -615,6 +633,8 @@ class Propeller
                     home_url($wp->request . '/') != get_permalink($sso_login_page) &&
                     !in_array(home_url($wp->request . '/'), $exclusions)
                 ) {
+                    SessionController::set('login_referrer', $current_url);
+
                     header('Location: ' . get_permalink($sso_login_page));
                     exit;
                 }
@@ -626,6 +646,8 @@ class Propeller
                     home_url($wp->request . '/') != get_permalink($login_page) &&
                     !in_array(home_url($wp->request . '/'), $exclusions)
                 ) {
+                    SessionController::set('login_referrer', $current_url);
+                    
                     header('Location: ' . get_permalink($login_page));
                     exit;
                 }
@@ -827,14 +849,26 @@ class Propeller
             if (!defined('PROPELLER_ANONYMOUS_ORDERS'))
                 define('PROPELLER_ANONYMOUS_ORDERS', isset($results[0]->anonymous_orders) ? ((int) $results[0]->anonymous_orders == 1 ? true : false) : false);
 
-            if (!defined('PROPELLER_PDP_NEW_TAB'))
-                define('PROPELLER_PDP_NEW_TAB', (int) $results[0]->pdp_new_window);
+            if (!defined('PROPELLER_SHOW_LEGAL_GUARANTEE'))
+                define('PROPELLER_SHOW_LEGAL_GUARANTEE', isset($results[0]->show_legal_guarantee) ? ((int) $results[0]->show_legal_guarantee == 1 ? true : false) : false);
 
             if (!defined('PROPELLER_ICP_COUNTRY'))
                 define('PROPELLER_ICP_COUNTRY', $results[0]->icp_country);
 
+            // Months to keep archived logs for; 0 keeps them indefinitely. isset()
+            // guarded because register_behavior() can run before migration 0.8 has
+            // added the column on an upgrading site.
+            if (!defined('PROPELLER_PURGE_LOGS'))
+                define('PROPELLER_PURGE_LOGS', isset($results[0]->purge_logs) ? (int) $results[0]->purge_logs : 3);
+
             if (!defined('PROPELLER_ONACCOUNT_PAYMENTS'))
                 define('PROPELLER_ONACCOUNT_PAYMENTS', $results[0]->onacc_payments);
+
+            // Comma separated list of the sitemaps to generate. isset() guarded:
+            // register_behavior() can run before migration 1.0 has added the column,
+            // and the default is every sitemap, matching the column default.
+            if (!defined('PROPELLER_SITEMAPS'))
+                define('PROPELLER_SITEMAPS', isset($results[0]->sitemaps) ? $results[0]->sitemaps : 'products,categories,brands');
 
             if (!defined('PROPELLER_DEFAULT_INCL_VAT'))
                 define('PROPELLER_DEFAULT_INCL_VAT', isset($results[0]->default_incl_vat) ? ((int) $results[0]->default_incl_vat == 1 ? true : false) : false);
@@ -913,22 +947,32 @@ class Propeller
         //if ( ( defined( 'DOING_AJAX' ) && DOING_AJAX ) || $_SERVER['REQUEST_METHOD'] === 'POST' || ! empty( $_GET ) ) {
         //	return;
         //}
+        // propel_login is never read by JavaScript, so HttpOnly is safe. Secure
+        // follows is_ssl(); forcing it would drop the cookie on a plain HTTP dev site.
+        $cookie_opts = function ($expires) {
+            return [
+                'expires'  => $expires,
+                'path'     => '/',
+                'secure'   => is_ssl(),
+                'httponly' => true,
+                'samesite' => 'Lax',
+            ];
+        };
+
         if (UserController::is_propeller_logged_in()) {
-            if (empty($_COOKIE[PROPELLER_USER_SESSION])) {
+            if (empty(sanitize_text_field(wp_unslash($_COOKIE[PROPELLER_USER_SESSION] ?? '')))) {
                 setcookie(
                     PROPELLER_USER_SESSION,
                     isset(SessionController::get(PROPELLER_USER_DATA)->email) ? SessionController::get(PROPELLER_USER_DATA)->email : 1,
-                    PROPELLER_COOKIE_EXPIRATION,
-                    '/'
+                    $cookie_opts(PROPELLER_COOKIE_EXPIRATION)
                 );
             }
         } else {
-            if (!empty($_COOKIE[PROPELLER_USER_SESSION])) {
+            if (!empty(sanitize_text_field(wp_unslash($_COOKIE[PROPELLER_USER_SESSION] ?? '')))) {
                 setcookie(
                     PROPELLER_USER_SESSION,
                     "",
-                    time() - 3600,
-                    '/'
+                    $cookie_opts(time() - 3600)
                 );
             }
         }

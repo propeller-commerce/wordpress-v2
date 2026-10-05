@@ -3,44 +3,47 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 use Propeller\Includes\Controller\PageController;
 use Propeller\Includes\Controller\UserController;
 use Propeller\Includes\Enum\PageType;
-use Propeller\PropellerHelper;
- 
-if ($cluster->has_slug()) { ?>
-    <script type="application/ld+json">
-    {
-        "@context": "https://schema.org/",
-        "@type": "Cluster",
-        "name": "<?php echo esc_attr($cluster->name[0]->value); ?>",
-        "url": "<?php echo esc_url($obj->buildUrl(PageController::get_slug(PageType::CLUSTER_PAGE), $cluster->get_slug(), $cluster->urlId)); ?>",
-        <?php if ($cluster_product->has_images()) { ?>
-            "image": "<?php echo esc_url($cluster_product->images[0]->images[0]->url); ?>",
-        <?php } ?>
-        "description": "<?php echo esc_html(wp_strip_all_tags($cluster->description[0]->value)); ?>",
-        <?php if (isset($cluster_product->manufacturerCode)) { ?>
-            "mpn": "<?php echo esc_attr($cluster_product->manufacturerCode); ?>",
-        <?php } ?>
-        "sku": "<?php echo esc_attr($cluster->sku); ?>",
-        "productId": "<?php echo esc_attr($cluster->clusterId); ?>",
-        <?php if (isset($cluster->category) && $cluster->category) { ?>
-            "category": "<?php echo esc_attr($cluster->category->name[0]->value); ?>",
-        <?php } ?>
-        <?php if (isset($cluster_product->manufacturer)) { ?>
-            "brand": {
-                "@type": "Brand",
-                "name": "<?php echo esc_attr($cluster_product->manufacturer); ?>"
-            }"
-        <?php } ?>
-        <?php if (!(!UserController::is_propeller_logged_in() && PROPELLER_WP_SEMICLOSED_PORTAL)) { ?>
-            , "offers": {
-                "@type": "Offer",
-                "url": "<?php echo esc_url($obj->buildUrl(PageController::get_slug(PageType::CLUSTER_PAGE), $cluster->get_slug(), $cluster->urlId)); ?>",
-                "priceCurrency": "EUR",
-                "price": "<?php echo esc_attr(PropellerHelper::formatPriceGTM($cluster_product->price->net)); ?>",
-                "itemCondition": "http://schema.org/NewCondition",
-                "availability": "http://schema.org/'<?php echo esc_attr((!(empty($cluster_product->inventory) && $cluster_product->inventory->totalQuantity > 0)? 'InStock':'OutOfStock')); ?>"
-            }
-        <?php } ?>
-    }
-    </script>
-<?php } ?>
-    
+
+if ($cluster->has_slug()) {
+    // Built as an array and encoded. The hand-written version emitted invalid
+    // JSON whenever an optional block was skipped - a missing manufacturer left
+    // a double comma before "offers", and skipping both brand and offers left a
+    // trailing comma. Array keys cannot produce either.
+    $propel_cluster_url = $obj->buildUrl(PageController::get_slug(PageType::CLUSTER_PAGE), $cluster->get_slug(), $cluster->urlId);
+
+    $propel_cluster_jsonld = [
+        '@context'    => 'https://schema.org/',
+        '@type'       => 'Product',
+        'name'        => $cluster->name[0]->value,
+        'url'         => $propel_cluster_url,
+        'image'       => $cluster_product->has_images() ? $cluster_product->images[0]->images[0]->url : $obj->assets_url . '/img/no-image.webp',
+        'description' => wp_strip_all_tags($cluster->description[0]->value ?? ''),
+    ];
+
+    if (isset($cluster_product->manufacturerCode))
+        $propel_cluster_jsonld['mpn'] = $cluster_product->manufacturerCode;
+
+    $propel_cluster_jsonld['sku']       = $cluster->code ?: $cluster_product->sku;
+    $propel_cluster_jsonld['productId'] = $cluster->clusterId;
+
+    if (isset($cluster->category) && $cluster->category)
+        $propel_cluster_jsonld['category'] = $cluster->category->name[0]->value;
+
+    if (isset($cluster_product->manufacturer))
+        $propel_cluster_jsonld['brand'] = [
+            '@type' => 'Brand',
+            'name'  => $cluster_product->manufacturer,
+        ];
+
+    if (!(!UserController::is_propeller_logged_in() && PROPELLER_WP_SEMICLOSED_PORTAL))
+        $propel_cluster_jsonld['offers'] = [
+            '@type'         => 'Offer',
+            'url'           => $propel_cluster_url,
+            'priceCurrency' => 'EUR',
+            'price'         => number_format((float) $cluster_product->price->net, 2, '.', ''),
+            'itemCondition' => 'https://schema.org/NewCondition',
+            'availability'  => 'https://schema.org/' . (!empty($cluster_product->inventory) && $cluster_product->inventory->totalQuantity > 0 ? 'InStock' : 'OutOfStock'),
+        ];
+
+    wp_print_inline_script_tag(wp_json_encode($propel_cluster_jsonld), ['type' => 'application/ld+json']);
+}

@@ -18,7 +18,7 @@ if (is_array($order->shipments) && count($order->shipments)) { ?>
                     ?>
                 </div>
                 <div class="col-4 order-total">
-                    <a href="#" class="order-shipment-details" data-action="view_shipment_details" data-title="<?php 
+                    <a href="#" class="order-shipment-details" data-action="propel_view_shipment_details" data-title="<?php 
                         // translators: %d: Index of the shipment
                         echo esc_attr(sprintf(__('Shipment %d', 'propeller-ecommerce-v2'), $index)); 
                         ?>" data-order="<?php echo esc_attr($order->id); ?>" data-shipment="<?php echo esc_attr($shipment->id); ?>">

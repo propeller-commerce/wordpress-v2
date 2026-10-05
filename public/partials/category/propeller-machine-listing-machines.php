@@ -14,7 +14,7 @@ if (!count($machines) && $parts->itemsFound == 0) { ?>
         continue;
 ?>
     <div class="propeller-list-item col-12 col-sm-6 col-xl-4">
-        <?php echo esc_html( wp_kses_post(apply_filters('propel_machine_card', $machine, $obj)) ); ?>
+        <?php echo esc_html( wp_kses_post(apply_filters('propel_machine_card', $machine, $obj) ?? '') ); ?>
     </div>
 <?php } ?>
 
@@ -22,6 +22,6 @@ if (!count($machines) && $parts->itemsFound == 0) { ?>
     foreach ($parts->items as $part) { 
 ?>
     <div class="propeller-list-item col-12 col-sm-6 col-xl-4">
-        <?php echo esc_html( wp_kses_post(apply_filters('propel_product_card', $part->product, $obj)) ); ?>
+        <?php echo esc_html( wp_kses_post(apply_filters('propel_product_card', $part->product, $obj) ?? '') ); ?>
     </div>
 <?php } } }?>

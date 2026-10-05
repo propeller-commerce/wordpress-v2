@@ -48,7 +48,7 @@ foreach ($order->items as $item) {
             </div>
             <div class="modal-body propel-modal-body" id="propel_modal_edit_body_<?php echo esc_attr($order->id); ?>">
                 <form name="return-form" id="return_order<?php echo esc_attr($order->id); ?>" class="form-horizontal validate form-handler modal-edit-form return-form" method="post">
-                    <input type="hidden" name="action" value="return_request" />
+                    <input type="hidden" name="action" value="propel_return_request" />
                     <input type="hidden" name="returned_products" id="returned_products" value="" />
                     <input type="hidden" name="return_order" id="return_order" value="<?php echo esc_attr($order->id); ?>" />
                     <input type="hidden" name="return_email" id="return_email" value="<?php echo esc_attr($order->email); ?>" />
@@ -92,7 +92,10 @@ foreach ($order->items as $item) {
                     </div>
                     <div class="order-product-list">
                         <?php foreach ($order->items as $item) {
-                            if (!$item->product) continue;
+                            // A hidden product has no catalog record, but the line was still
+                            // ordered and so must still be returnable. Fall back to the line's
+                            // own name wherever the product would have supplied it.
+                            $item_name = is_null($item->product) ? $item->name : $item->product->get_name();
                             
                             if ($item->class == 'product' && $item->isBonus != 'Y' &&
                                 empty($item->parentOrderItemId)
@@ -106,29 +109,29 @@ foreach ($order->items as $item) {
                                                 id="return-product-<?php echo esc_attr($item->id); ?>"
                                                 class="return-product"
                                                 value="<?php echo esc_attr($item->id); ?>"
-                                                data-name="<?php echo esc_attr($item->product->get_name()); ?>"
+                                                data-name="<?php echo esc_attr($item_name); ?>"
                                                 data-id="<?php echo esc_attr($item->id); ?>">
                                             <label for="return-product-<?php echo esc_attr($item->id); ?>" class="visually-hidden"><?php echo esc_html(__('Select at least one product', 'propeller-ecommerce-v2')); ?></label>
 
-                                            <img class="img-fluid mx-3" src="<?php echo esc_url($item->product->has_images() ? $item->product->images[0]->images[0]->url : $this->assets_url . '/img/no-image-card.webp'); ?>" alt="<?php echo esc_attr($item->product->name[0]->value); ?>">
+                                            <img class="img-fluid mx-3" src="<?php echo esc_url(!is_null($item->product) && $item->product->has_images() ? $item->product->images[0]->images[0]->url : $this->assets_url . '/img/no-image-card.webp'); ?>" alt="<?php echo esc_attr($item_name); ?>">
 
                                         </div>
                                         <div class="col-8 col-lg-3 product-description pe-4">
                                             <span class="product-name">
-                                                <?php echo esc_html($item->product->get_name()); ?>
+                                                <?php echo esc_html($item_name); ?>
                                             </span>
                                             <?php if (isset($childrenMap[$item->id])) { ?>
                                                 <?php foreach ($childrenMap[$item->id] as $child) { ?>
                                                     <div>
                                                         <?php echo esc_html($child->quantity . __(' x', 'propeller-ecommerce-v2')); ?>
-                                                        <?php echo esc_html($child->product->get_name()); ?>
+                                                        <?php echo esc_html(is_null($child->product) ? $child->name : $child->product->get_name()); ?>
                                                         (<?php echo esc_html(PropellerHelper::currency()); ?> <?php echo esc_html(PropellerHelper::formatPrice($child->priceTotal)); ?>)
                                                     </div>
 
                                                     <!-- Child product name -->
                                                     <input type="hidden"
                                                         name="child_product_name[<?php echo esc_attr($child->id); ?>]"
-                                                        value="<?php echo esc_attr($child->product->get_name()); ?>" />
+                                                        value="<?php echo esc_attr(is_null($child->product) ? $child->name : $child->product->get_name()); ?>" />
 
                                                     <!-- Parent-child relationship -->
                                                     <input type="hidden"
@@ -136,7 +139,7 @@ foreach ($order->items as $item) {
                                                         value="<?php echo esc_attr($item->id); ?>" />
                                                 <?php } ?>
                                             <?php } ?>
-                                            <input type="hidden" data-id="<?php echo esc_attr($item->id); ?>" name="product_name[<?php echo esc_attr($item->id); ?>]" value="<?php echo esc_attr($item->product->get_name()); ?>" disabled />
+                                            <input type="hidden" data-id="<?php echo esc_attr($item->id); ?>" name="product_name[<?php echo esc_attr($item->id); ?>]" value="<?php echo esc_attr($item_name); ?>" disabled />
                                         </div>
 
                                         <div class="col-4 col-lg-1">

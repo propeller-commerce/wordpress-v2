@@ -23,7 +23,7 @@ if ($order->has_attachments()) { ?>
         <div class="row order-attachments-container">
             <div class="col-12">
                 <?php foreach ($order->get_attachments() as $att) { ?>
-                    <a href="#" data-action="download_secure_attachment" data-attachment="<?php echo esc_attr($att->id); ?>" class="d-block secure-attachment-btn" target="_blank">
+                    <a href="#" data-action="propel_download_secure_attachment" data-attachment="<?php echo esc_attr($att->id); ?>" class="d-block secure-attachment-btn" target="_blank">
                         <?php echo esc_html($att->alt[0]->value); ?>
                     </a>
                 <?php } ?>

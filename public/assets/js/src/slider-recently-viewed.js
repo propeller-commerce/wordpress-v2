@@ -48,7 +48,9 @@
             });
         },
         init: function() {
-            if (typeof window.slider_recent_products != 'undefined' && window.slider_recent_products.length) {
+            // No length check: when a full-page cache is active the ids are not printed
+            // into the page, and the handler reads them from the cookie instead.
+            if (typeof window.slider_recent_products != 'undefined') {
                 var cluster_ids = [];
                 var product_ids = [];
 
@@ -57,7 +59,7 @@
 
                     if (tmp[0] == 'CLUSTER')
                         cluster_ids.push(tmp[1]);
-                    else 
+                    else
                         product_ids.push(tmp[1]);
                 }
 
@@ -67,7 +69,7 @@
                     data: {
                         product_ids: product_ids,
                         cluster_ids: cluster_ids,
-                        action: 'get_recently_viewed_products'
+                        action: 'propel_get_recently_viewed_products'
                     },
                     loading: $('#product-recently-viewed-slider'),
                     success: function(data, msg, xhr) {

@@ -4,11 +4,30 @@ namespace Propeller\Includes\Controller;
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 class SessionController {
+    /**
+     * Harden the session cookie. Must run before the session_start() that issues it;
+     * Secure follows is_ssl(), so a plain HTTP dev site keeps working.
+     */
+    public static function apply_cookie_params() {
+        if (session_status() !== PHP_SESSION_NONE || headers_sent())
+            return;
+
+        $params = session_get_cookie_params();
+
+        @session_set_cookie_params([
+            'lifetime' => isset($params['lifetime']) ? $params['lifetime'] : 0,
+            'path'     => empty($params['path']) ? '/' : $params['path'],
+            'domain'   => isset($params['domain']) ? $params['domain'] : '',
+            'secure'   => is_ssl(),
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+    }
+
     public static function start() {
         $UserController = new UserController();
 
-        // ini_set('session.cookie_samesite', 'None');
-        // ini_set('session.cookie_secure', '1');
+        self::apply_cookie_params();
 
         if (session_status() === PHP_SESSION_NONE) {
             @session_start();
@@ -52,7 +71,8 @@ class SessionController {
         if (!self::has($var_name))
             return null;
 
-        return $_SESSION[$var_name];
+        $value = $_SESSION[$var_name];
+        return is_string($value) ? sanitize_text_field(wp_unslash($value)) : $value;
     }
 
     public static function has($var_name) {
@@ -68,11 +88,11 @@ class SessionController {
     }
 
     public static function get_user_id() {
-        return $_SESSION[PROPELLER_USER_ID];
+        return absint($_SESSION[PROPELLER_USER_ID]);
     }
 
     public static function get_cart_id() {
-        return $_SESSION[PROPELLER_CART_ID];
+        return sanitize_text_field(wp_unslash($_SESSION[PROPELLER_CART_ID]));
     }
 
     public static function remove_session_cookie() {
@@ -81,16 +101,16 @@ class SessionController {
     }
 
     public static function regenerate_id($wipe_previous = false) {
-        // if (session_status() !== PHP_SESSION_NONE)
+        if (session_status() === PHP_SESSION_ACTIVE)
             session_regenerate_id($wipe_previous);
     }
 
     public static function end() {
-        // if (session_status() !== PHP_SESSION_NONE) {
-            session_unset();
-        
-            session_destroy();
-            // session_write_close();
-        // }
+        if (session_status() !== PHP_SESSION_ACTIVE)
+            return;
+
+        session_unset();
+
+        session_destroy();
     }
 }

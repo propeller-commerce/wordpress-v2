@@ -155,7 +155,7 @@
                             url: PropellerHelper.ajax_url,
                             method: 'POST',
                             data: {
-                                action: 'quick_product_search',
+                                action: 'propel_quick_product_search',
                                 sku: query,
                                 offset: 0
                             },

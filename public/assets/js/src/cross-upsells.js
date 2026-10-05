@@ -32,7 +32,7 @@
                         data: {
                             slug: $(slider).data('slug'),
                             crossupsell_type: $(slider).data('type'),
-                            action: 'load_crossupsells',
+                            action: 'propel_load_crossupsells',
                             class: $(slider).data('class')
                         },
                         loading: $(slider),

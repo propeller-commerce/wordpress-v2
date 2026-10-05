@@ -11,19 +11,19 @@ class UserModel extends BaseModel
 {
     public function __construct() {}
 
-    public function start_session($site_id)
+    public function start_session()
     {
-        $gql = "
-            mutation WPStartSession(
-                $site_id: Int
-            ){
-                startSession(siteId: $site_id) {
+        // siteId is deprecated. It was also interpolated into this double-quoted
+        // string, which made every startSession call a GraphQL syntax error.
+        $gql = '
+            mutation WPStartSession {
+                startSession {
                     session {
                         ... WPSessionFragment
                     }
                 }
             }
-        ";
+        ';
 
         $queries = [
             self::session_fragment()->query,
@@ -32,9 +32,7 @@ class UserModel extends BaseModel
 
         $return = new stdClass();
         $return->query = implode("\n\n", $queries);
-        $return->variables = [
-            'site_id' => $site_id
-        ];
+        $return->variables = [];
 
         return $return;
     }
@@ -119,7 +117,6 @@ class UserModel extends BaseModel
                     ... WPBaseUserFragment
                     ... on Contact {
                         userId: contactId
-                        debtorId
                         company {
                             companyId
                             name
@@ -475,28 +472,6 @@ class UserModel extends BaseModel
         return $return;
     }
 
-    public function forgot_password($pass_reset_args)
-    {
-        $gql = '
-            mutation WPPasswordResetMutation(
-                $email: String
-                $redirectUrl: String
-                $input_params: PasswordRecoveryLinkInput
-            ){
-                passwordResetLink(email: $email redirectUrl: $redirectUrl input: $input_params)
-            }
-        ';
-
-        $return = new stdClass();
-        $return->query = $gql;
-        $return->variables = [
-            'redirectUrl' => $pass_reset_args['redirectUrl'],
-            'email' => $pass_reset_args['email'],
-            'input_params' => $pass_reset_args['input']
-        ];
-
-        return $return;
-    }
 
     public function trigger_password_init($pass_init_args)
     {
@@ -536,7 +511,6 @@ class UserModel extends BaseModel
                     ... WPBaseUserFragment
                     ... on Contact {
                         userId: contactId
-                        debtorId
                         company {
                             companyId
                             name
@@ -630,7 +604,6 @@ class UserModel extends BaseModel
                     itemsFound
                     items {
                         userId: contactId
-                        debtorId
                         company {
                             companyId
                             name

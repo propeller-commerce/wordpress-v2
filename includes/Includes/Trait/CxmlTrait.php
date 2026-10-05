@@ -69,7 +69,7 @@ trait CxmlTrait
             '        <Status code="200" text="OK"/>' . "\n" .
             '        <PunchOutSetupResponse>' . "\n" .
             '            <StartPage>' . "\n" .
-            '                <URL><![CDATA[' . esc_url($startUrl) . ']]></URL>' . "\n" .
+            '                <URL><![CDATA[' . esc_url_raw($startUrl) . ']]></URL>' . "\n" .
             '            </StartPage>' . "\n" .
             '        </PunchOutSetupResponse>' . "\n" .
             '    </Response>' . "\n" .
@@ -390,7 +390,15 @@ trait CxmlTrait
     protected function getPunchoutStartUrl(string $sessionId, string $buyerCookie, string $returnUrl, User $user, $from, $to)
     {
         $userController = new UserController();
-        $magic_token = $userController->create_magic_token($user, true);
+
+        // Multi-use with a short expiry instead of one-time: procurement systems,
+        // browsers, and link scanners may prefetch the StartPage URL before the
+        // user's real navigation — a one-time token gets consumed by that first
+        // hit and the user lands on the login page ("Magic token has already been
+        // used"). A short-lived reusable token makes the login link idempotent.
+        // This only governs how long the StartPage link stays clickable; it does
+        // NOT limit the resulting login session (that has its own lifetime).
+        $magic_token = $userController->create_magic_token($user, false, 'PT1H');
 
         return home_url('/magic_token_login?mtoken=' . $magic_token->id . '&sid=' . $sessionId . '&buyer_cookie=' . urlencode($buyerCookie) . "&HOOK_URL=" . urlencode($returnUrl) . '&cxml_from=' . urlencode($from) . '&cxml_to=' . urlencode($to) . '&is_cxml=1');
     }
@@ -437,10 +445,13 @@ trait CxmlTrait
         try {
             $wp_filesystem = PropellerHelper::wp_filesys();
 
-            // Normalize plugin dir and use forward slashes
-            $dir = trailingslashit(PROPELLER_PLUGIN_DIR) . 'logs';
-            $dir = wp_normalize_path($dir);
-            
+            // Written under wp_upload_dir(), never into the plugin directory:
+            // punchout payloads can carry credentials and customer data, and a
+            // plugin-directory path was protected only by an Apache-only
+            // .htaccess (a no-op on nginx). Plugins writing into their own
+            // directory are also rejected by the plugin directory review.
+            $dir = wp_normalize_path(dirname(PROPELLER_ERROR_LOG) . '/punchout');
+
             $filename = $type . '_' . gmdate('Ymd_His') . '.xml';
             $file = $dir . '/' . $filename;
 
@@ -455,6 +466,11 @@ trait CxmlTrait
                     return;
                 }
             }
+
+            // Directory listings are off by default on some hosts only, so drop
+            // a silence file the way WordPress does for its own upload folders.
+            if (!$wp_filesystem->is_file($dir . '/index.php'))
+                $wp_filesystem->put_contents($dir . '/index.php', "<?php\r\n// Silence is golden.\r\n", FS_CHMOD_FILE);
 
             // Write file
             $written = $wp_filesystem->put_contents($file, $content, FS_CHMOD_FILE);

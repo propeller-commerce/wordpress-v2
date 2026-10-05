@@ -18,7 +18,7 @@ if ($data->page == $data->pages)
     
 if ($data->pages > 1) { ?>
     <div class="col-12">
-        <div class="row propeller-account-pagination" data-status="<?php echo esc_html( OrderStatus::ORDER_STATUS_NEW ); ?>"  data-action="get_orders" data-min="1" data-max="<?php echo esc_html( (int) $data->pages ); ?>" data-current="<?php echo esc_html( (int) $data->page ); ?>">
+        <div class="row propeller-account-pagination" data-status="<?php echo esc_html( OrderStatus::ORDER_STATUS_NEW ); ?>"  data-action="propel_get_orders" data-min="1" data-max="<?php echo esc_html( (int) $data->pages ); ?>" data-current="<?php echo esc_html( (int) $data->page ); ?>">
             <div class="col-12 d-flex align-items-center justify-content-center ">
                 <a class="previous page-item <?php echo esc_attr($prev_disabled); ?>" data-page="<?php echo esc_attr($prev); ?>" <?php echo esc_attr($prev_disabled); ?> >
                     <span class="icon">

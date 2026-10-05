@@ -249,7 +249,7 @@ class CategoryController extends BaseController
 
         $this->filters = new FilterController($this->attributes, [$this->data->products->minPrice, $this->data->products->maxPrice]);
         $this->filters->set_slug($slug);
-        $this->filters->set_action('do_filter');
+        $this->filters->set_action('propel_do_filter');
         $this->filters->set_prop('slug');
         $this->filters->set_obid($categoryId);
         $this->filters->set_liststyle($style);
@@ -258,7 +258,7 @@ class CategoryController extends BaseController
 
         $this->pagename = PageController::get_slug(PageType::CATEGORY_PAGE);
 
-        $do_action = "do_filter";
+        $do_action = "propel_do_filter";
         $prop_name = "slug";
         $prop_value = $slug;
         $obid = $categoryId;
@@ -328,7 +328,7 @@ class CategoryController extends BaseController
     public function get_catalog($idOrSlug = null, $categoryId = null, $product_args = [])
     {
         $category_args = [
-            'categoryId' => !$categoryId ? $this->base_catalog_id : $categoryId,
+            'categoryId' => $categoryId ? $categoryId : (!$idOrSlug ? $this->base_catalog_id : null),
             'slug' => $idOrSlug
         ];
 

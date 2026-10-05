@@ -1,5 +1,6 @@
 <?php
-if ( ! defined( 'ABSPATH' ) ) exit;
+if (! defined('ABSPATH')) exit;
+
 use Propeller\Includes\Controller\PageController;
 use Propeller\Includes\Enum\PageType;
 
@@ -16,10 +17,9 @@ use Propeller\Includes\Enum\PageType;
         <div class="col-12 order-details">
             <?php if ($order->status == 'REQUEST') { ?>
                 <div><?php echo esc_html(__('Your quote request with request number', 'propeller-ecommerce-v2')); ?> <span class="order-number"><?php echo esc_html($order->id); ?></span> <?php echo esc_html(__('has been placed.', 'propeller-ecommerce-v2')); ?></div>
-                <div><?php echo esc_html(__('Your quote request confirmation has been sent to', 'propeller-ecommerce-v2')); ?> <span class="user-email"><?php echo esc_html($order->email); ?></span>.</div>
             <?php } else { ?>
                 <div><?php echo esc_html(__('Your order with order number', 'propeller-ecommerce-v2')); ?> <span class="order-number"><?php echo esc_html($order->id); ?></span> <?php echo esc_html(__('has been placed.', 'propeller-ecommerce-v2')); ?></div>
-                <div><?php echo esc_html(__('Your order confirmation has been sent to', 'propeller-ecommerce-v2')); ?> <span class="user-email"><?php echo esc_html($order->email); ?></span>. <?php echo esc_html(__('You can also find it in', 'propeller-ecommerce-v2')); ?> <a href="<?php echo esc_url($obj->buildUrl('', PageController::get_slug(PageType::MY_ACCOUNT_PAGE))); ?>"><?php echo esc_html(__('your account.', 'propeller-ecommerce-v2')); ?></a></div>
+                <div><?php echo esc_html(__('You can also find it in', 'propeller-ecommerce-v2')); ?> <a href="<?php echo esc_url($obj->buildUrl('', PageController::get_slug(PageType::MY_ACCOUNT_PAGE))); ?>"><?php echo esc_html(__('your account.', 'propeller-ecommerce-v2')); ?></a></div>
             <?php } ?>
         </div>
     </div>

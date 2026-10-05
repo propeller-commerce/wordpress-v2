@@ -76,11 +76,11 @@ $user_prices = SessionController::get(PROPELLER_SPECIFIC_PRICES);
                         <?php apply_filters('propel_cluster_price_details', $this->product, $this->product->defaultProduct, $this); ?>
                     <?php } ?>
                     <?php apply_filters('propel_cluster_short_desc', $this->product); ?>
-                    <?php if (!(!UserController::is_propeller_logged_in() && PROPELLER_WP_SEMICLOSED_PORTAL)) { ?>
-                        <?php apply_filters('propel_product_bulk_prices', $this->product->defaultProduct); ?>
-                    <?php } ?>
+                    <?php apply_filters('propel_product_bulk_prices', $this->product->defaultProduct); ?>
 
                     <?php apply_filters('propel_cluster_config', $this->product, $this); ?>
+
+                    <?php apply_filters('propel_legal_guarantee', $this->product); ?>
                 </div>
             </div>
         </div>

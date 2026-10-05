@@ -2,7 +2,7 @@
 
 namespace Propeller\Includes\Controller;
 
-if ( ! defined( 'ABSPATH' ) ) exit;
+if (! defined('ABSPATH')) exit;
 
 use Propeller\Includes\Enum\MediaImagesType;
 use Propeller\Includes\Enum\MediaType;
@@ -170,6 +170,342 @@ class ProductController extends BaseController
         }
 
         require $this->load_template('partials', '/product/propeller-product-bulk-prices.php');
+    }
+
+    /**
+     * Bulk prices as cards, with priceData->costPrices as a second tier source.
+     *
+     * Opt-in: core templates call propel_product_bulk_prices. A site switches by
+     * calling propel_product_bulk_cost_prices from a template override.
+     */
+    public function product_bulk_cost_prices($product)
+    {
+        $bulk_tiers = $this->get_bulk_cost_tiers($product);
+
+        if (!count($bulk_tiers))
+            return;
+
+        $this->assets()->std_requires_asset('propeller-bulk-cost-prices');
+
+        require $this->load_template('partials', '/product/propeller-product-bulk-cost-prices.php');
+    }
+
+    /**
+     * Render-ready tiers: [from, to, price, percent, is_base], or [] when the
+     * product has no actual staffel.
+     *
+     * bulkPrices wins when it yields at least two tiers. Some products carry
+     * several bulkPrices rows that all start at quantity 1 -- competing price
+     * rules, not a staffel -- while their real tiers live in costPrices.
+     */
+    protected function get_bulk_cost_tiers($product)
+    {
+        $user_prices = SessionController::get(PROPELLER_SPECIFIC_PRICES);
+
+        $base_gross = isset($product->price->gross) ? (float) $product->price->gross : null;
+        $base_net = isset($product->price->net) ? (float) $product->price->net : null;
+        $base_price = $user_prices ? $base_net : $base_gross;
+
+        $bulk_tiers = [];
+
+        if (!empty($product->bulkPrices) && is_array($product->bulkPrices)) {
+            $quantity_of = function ($price) {
+                return $price->discount->quantityFrom ?? null;
+            };
+
+            $rows = $this->filter_valid_prices(
+                $product->bulkPrices,
+                $quantity_of,
+                function ($price) {
+                    return $price->discount->validFrom ?? null;
+                },
+                function ($price) {
+                    return $price->discount->validTo ?? null;
+                }
+            );
+
+            $bulk_tiers = $this->build_bulk_tiers(
+                $rows,
+                $quantity_of,
+                function ($price) use ($user_prices) {
+                    return $user_prices ? ($price->net ?? null) : ($price->gross ?? null);
+                },
+                $base_price,
+                function ($price) {
+                    return isset($price->discount->value) && is_numeric($price->discount->value)
+                        ? (float) $price->discount->value
+                        : null;
+                }
+            );
+        }
+
+        if (count($bulk_tiers) < 2 && !empty($product->priceData->costPrices) && is_array($product->priceData->costPrices)) {
+            $quantity_of = function ($price) {
+                return $price->quantityFrom ?? null;
+            };
+
+            $rows = $this->filter_valid_prices(
+                $product->priceData->costPrices,
+                $quantity_of,
+                function ($price) {
+                    return $price->validFrom ?? null;
+                },
+                function ($price) {
+                    return $price->validTo ?? null;
+                }
+            );
+
+            // costPrices.value is the BUY-IN price. Only the tier quantities are
+            // taken from it; `value` itself must never reach the page.
+            $cost_by_quantity = [];
+            foreach ($rows as $price) {
+                if (isset($price->quantityFrom) && isset($price->value) && is_numeric($price->value))
+                    $cost_by_quantity[(int) $price->quantityFrom] = (float) $price->value;
+            }
+
+            $explained = count($cost_by_quantity) >= 2 && isset($product->productId)
+                ? $this->price_explain_tiers($product->productId, $cost_by_quantity)
+                : [];
+
+            if (count($explained) >= 2) {
+                // The engine resolves excl. VAT (gross). Shown incl. VAT, scale by
+                // the product's own net/gross ratio, since VAT is proportional.
+                $vat_ratio = ($user_prices && $base_gross > 0 && $base_net !== null) ? $base_net / $base_gross : 1;
+
+                $cost_tiers = $this->build_bulk_tiers(
+                    $rows,
+                    $quantity_of,
+                    function ($price) use ($explained, $vat_ratio) {
+                        $quantity = isset($price->quantityFrom) ? (int) $price->quantityFrom : null;
+
+                        return ($quantity !== null && isset($explained[$quantity]))
+                            ? $explained[$quantity] * $vat_ratio
+                            : null;
+                    },
+                    $base_price
+                );
+
+                // Drop tiers the engine did not price rather than showing a gap.
+                $cost_tiers = array_values(array_filter($cost_tiers, function ($tier) {
+                    return $tier['price'] !== null;
+                }));
+
+                if (count($cost_tiers) >= 2)
+                    $bulk_tiers = $cost_tiers;
+            }
+        }
+
+        if (count($bulk_tiers) < 2)
+            return [];
+
+        // Not a staffel either when every tier shows the same price (LIST_PRICE_MIN
+        // and NET_PRICE do that by design). Compared as displayed, since
+        // formatPrice() rounds.
+        $displayed = [];
+        foreach ($bulk_tiers as $tier) {
+            if ($tier['price'] !== null)
+                $displayed[] = PropellerHelper::formatPrice($tier['price']);
+        }
+
+        return count(array_unique($displayed)) < 2 ? [] : $bulk_tiers;
+    }
+
+    /**
+     * One price per quantity tier, honouring validity dates. A currently-valid
+     * dated price wins over a permanent one (both dates null). Mirrors the rule
+     * in propeller-product-bulk-prices.php.
+     */
+    protected function filter_valid_prices(array $prices, callable $quantity_of, callable $valid_from, callable $valid_to)
+    {
+        $current_date = new \DateTime();
+        $quantity_groups = [];
+
+        foreach ($prices as $price)
+            $quantity_groups[$quantity_of($price)][] = $price;
+
+        $filtered = [];
+
+        foreach ($quantity_groups as $group) {
+            $valid_prices = [];
+            $null_date_prices = [];
+
+            foreach ($group as $price) {
+                $from = $valid_from($price);
+                $to = $valid_to($price);
+
+                if ($from === null && $to === null) {
+                    $null_date_prices[] = $price;
+                    continue;
+                }
+
+                // An unparseable date must not throw and blank the page.
+                try {
+                    $is_valid = ($from === null || $current_date >= new \DateTime($from))
+                        && ($to === null || $current_date <= new \DateTime($to));
+                } catch (\Exception $e) {
+                    $is_valid = false;
+                }
+
+                if ($is_valid)
+                    $valid_prices[] = $price;
+            }
+
+            if (!empty($valid_prices))
+                $filtered[] = $valid_prices[0];
+            elseif (!empty($null_date_prices))
+                $filtered[] = $null_date_prices[0];
+        }
+
+        return $filtered;
+    }
+
+    /**
+     * `to` is the next tier's start minus one; the last tier is open-ended. The
+     * quantity-1 tier is the baseline, so it carries no discount badge.
+     */
+    protected function build_bulk_tiers(array $rows, callable $quantity_of, callable $price_of, $base_price, ?callable $percent_of = null)
+    {
+        $rows = array_values(array_filter($rows, function ($row) use ($quantity_of) {
+            return $quantity_of($row) !== null;
+        }));
+
+        usort($rows, function ($first, $second) use ($quantity_of) {
+            return $quantity_of($first) <=> $quantity_of($second);
+        });
+
+        $tiers = [];
+
+        foreach ($rows as $i => $row) {
+            $from = (int) $quantity_of($row);
+            $to = isset($rows[$i + 1]) ? (int) $quantity_of($rows[$i + 1]) - 1 : null;
+            $price = $price_of($row);
+            $is_base = $from <= 1;
+
+            $percent = null;
+            if (!$is_base) {
+                // Prefer the API's own discount percentage where the source has one.
+                if ($percent_of !== null)
+                    $percent = $percent_of($row);
+
+                if ($percent === null && $base_price > 0 && $price !== null)
+                    $percent = (($base_price - $price) / $base_price) * 100;
+            }
+
+            $tiers[] = [
+                'from'    => $from,
+                'to'      => $to,
+                'price'   => $price,
+                'percent' => $percent,
+                'is_base' => $is_base,
+            ];
+        }
+
+        return $tiers;
+    }
+
+    /**
+     * Turns cost prices into the customer prices the engine would charge.
+     *
+     * Returns [] on any failure: callers show nothing rather than fall back to
+     * the cost price, which is the buy-in figure.
+     *
+     * ponytail: the rule resolved at quantity 1 is applied to every tier. A
+     * pricesheet with a different rule at a higher quantity would show a price
+     * the cart does not charge; resolve priceExplain per tier quantity if that
+     * case appears.
+     *
+     * @param array<int, float> $cost_by_quantity Tier quantity => cost price.
+     * @return array<int, float>
+     */
+    protected function price_explain_tiers($product_id, array $cost_by_quantity)
+    {
+        $rule = $this->fetch_applicable_pricing_rule($product_id);
+
+        if ($rule === null)
+            return [];
+
+        $customer_prices = [];
+
+        foreach ($cost_by_quantity as $quantity => $cost_price) {
+            $customer_price = self::apply_pricing_rule($rule, $cost_price);
+
+            if ($customer_price !== null)
+                $customer_prices[(int) $quantity] = $customer_price;
+        }
+
+        return $customer_prices;
+    }
+
+    /**
+     * The pricing rule that applies at quantity 1. Candidates come back ordered
+     * by pricesheet priority, so the first entry applies.
+     *
+     * Cached per request: the partial renders twice on the product page
+     * (desktop column and the mobile fixed wrapper).
+     *
+     * @return object|null {discount_type, percentage, list_price, fixed_price}
+     */
+    protected function fetch_applicable_pricing_rule($product_id)
+    {
+        static $rules = [];
+
+        $product_id = (int) $product_id;
+
+        if (array_key_exists($product_id, $rules))
+            return $rules[$product_id];
+
+        $rules[$product_id] = null;
+
+        $response = $this->query($this->model::price_explain($product_id, 1), 'priceExplain');
+
+        if (!is_array($response) || !count($response))
+            return null;
+
+        // On rejection query() returns the GraphQL errors in the same array
+        // shape. Errors are arrays; price rules are objects.
+        foreach ($response as $entry) {
+            if (!is_object($entry)) {
+                propel_log('priceExplain failed for product ' . $product_id . ': ' . (isset($entry['message']) ? $entry['message'] : wp_json_encode($entry)));
+
+                return null;
+            }
+        }
+
+        $applicable = $response[0];
+
+        if (!isset($applicable->discountType))
+            return null;
+
+        $rule = new stdClass();
+        $rule->discount_type = $applicable->discountType;
+        $rule->percentage = isset($applicable->discount->value) && is_numeric($applicable->discount->value) ? (float) $applicable->discount->value : null;
+        $rule->list_price = isset($applicable->list) && is_numeric($applicable->list) ? (float) $applicable->list : null;
+        $rule->fixed_price = isset($applicable->gross) && is_numeric($applicable->gross) ? (float) $applicable->gross : null;
+
+        $rules[$product_id] = $rule;
+
+        return $rule;
+    }
+
+    /**
+     * Mirrors the engine's PriceDiscountType semantics. Anything not understood
+     * returns null, so the tier is dropped rather than guessed at.
+     */
+    protected static function apply_pricing_rule($rule, $cost_price)
+    {
+        switch ($rule->discount_type) {
+            case 'COST_PRICE_PLUS':
+                return $rule->percentage === null ? null : $cost_price * (1 + ($rule->percentage / 100));
+
+            case 'LIST_PRICE_MIN':
+                // Off list, not cost, so every tier lands on the same figure.
+                return ($rule->percentage === null || $rule->list_price === null) ? null : $rule->list_price * (1 - ($rule->percentage / 100));
+
+            case 'NET_PRICE':
+                return $rule->fixed_price;
+        }
+
+        return null;
     }
 
     public function product_bundles($product, $obj)
@@ -445,13 +781,17 @@ class ProductController extends BaseController
     {
         $lazy_load_images = defined('PROPELLER_LAZYLOAD_IMAGES') && PROPELLER_LAZYLOAD_IMAGES;
 
-        $price_incl_vat = $product->defaultProduct->price->net;
-        $price_excl_vat = $product->defaultProduct->price->gross;
+        $price_incl_vat = $product->defaultProduct->price->net ?? 0;
+        $price_excl_vat = $product->defaultProduct->price->gross ?? 0;
+
+        // The block that computed this lives commented out at the foot of this file,
+        // so the card's "not available" branch has never rendered. Kept that way.
+        $cluster_unavailable = false;
 
         foreach ($product->options as $option) {
             $option->required = $option->isRequired == 'Y' ? true : false;
 
-            if ($option->required) {
+            if ($option->required && isset($option->defaultProduct)) {
                 $default_option_product = $option->defaultProduct->productId;
 
                 $found = array_filter($option->products, function ($obj) use ($default_option_product) {
@@ -461,14 +801,18 @@ class ProductController extends BaseController
                 if (count($found)) {
                     $selected_product = current($found);
 
-                    $price_incl_vat += $selected_product->price->net;
-                    $price_excl_vat += $selected_product->price->gross;
+                    $price_incl_vat += $selected_product->price->net ?? 0;
+                    $price_excl_vat += $selected_product->price->gross ?? 0;
                 }
             }
         }
 
-        $product->defaultProduct->price->net = $price_incl_vat;
-        $product->defaultProduct->price->gross = $price_excl_vat;
+        // purge_cluster() nulls defaultProduct when every product is unavailable,
+        // and assigning through null is fatal.
+        if (isset($product->defaultProduct->price)) {
+            $product->defaultProduct->price->net = $price_incl_vat;
+            $product->defaultProduct->price->gross = $price_excl_vat;
+        }
 
         require $this->load_template('partials', '/product/propeller-cluster-card.php');
     }
@@ -562,7 +906,7 @@ class ProductController extends BaseController
             $data = $propel['data'];
 
         if ($cluster_id > 0 && !$data) {
-            $cluster_transient = PROPELLER_VIEWING_CLUSTER . '_' . $cluster_id . '_' . PROPELLER_LANG;
+            $cluster_transient = $this->cluster_cache_key($cluster_id);
 
             if (false === ($data = CacheController::get($cluster_transient))) {
                 $data = $this->get_cluster(get_query_var('slug'), $cluster_id, []);
@@ -625,6 +969,28 @@ class ProductController extends BaseController
         return null;
     }
 
+    /**
+     * Build the transient key for a cached cluster payload.
+     *
+     * The cached response is fetched with the visitor's own bearer token and tax
+     * zone and embeds contract prices, so keying on cluster + language alone shared
+     * one customer's pricing with every other visitor until the transient expired.
+     *
+     * @param int|string $cluster_id
+     *
+     * @return string
+     */
+    private function cluster_cache_key($cluster_id)
+    {
+        $scope = SessionController::has(PROPELLER_USER_ID) && SessionController::get(PROPELLER_USER_ID)
+            ? 'u' . SessionController::get(PROPELLER_USER_ID)
+            : 'anon';
+
+        $tax_zone = defined('PROPELLER_DEFAULT_TAXZONE') && PROPELLER_DEFAULT_TAXZONE ? PROPELLER_DEFAULT_TAXZONE : 'default';
+
+        return PROPELLER_VIEWING_CLUSTER . '_' . $cluster_id . '_' . PROPELLER_LANG . '_' . $tax_zone . '_' . $scope;
+    }
+
     public function load_crossupsells($slug, $obid, $class, $crossupsell_type)
     {
         $crossupsell_type = strtolower($crossupsell_type);
@@ -633,12 +999,24 @@ class ProductController extends BaseController
             ? $this->load_product_crossupsells($slug, $obid, $crossupsell_type)
             : $this->load_cluster_crossupsells($slug, $obid, $crossupsell_type);
 
-        if (is_array(count($data->$crossupsell_type)) && count($data->$crossupsell_type)) {
-            for ($i = 0; $i < count($data->$crossupsell_type); $i++) {
-                if ($data->$crossupsell_type[$i]->item->isHidden == 'Y' || !count($data->$crossupsell_type[$i]->item->slug))
-                    unset($data->$crossupsell_type[$i]);
-            }
+        // query() can return null, a string (exception message) or an array of GraphQL
+        // errors as well as the expected object, so resolve the list defensively —
+        // an unguarded count() here is a TypeError on PHP 8 and takes the whole
+        // admin-ajax request down with an HTML 500 instead of the error envelope.
+        $items = is_object($data) && isset($data->{$crossupsell_type}) && is_array($data->{$crossupsell_type})
+            ? $data->{$crossupsell_type}
+            : [];
+
+        foreach ($items as $i => $entry) {
+            $is_hidden = isset($entry->item->isHidden) && $entry->item->isHidden == 'Y';
+            $has_no_slug = !isset($entry->item->slug) || !is_array($entry->item->slug) || !count($entry->item->slug);
+
+            if ($is_hidden || $has_no_slug)
+                unset($items[$i]);
         }
+
+        if (is_object($data))
+            $data->{$crossupsell_type} = array_values($items);
 
         ob_start();
 
@@ -835,7 +1213,7 @@ class ProductController extends BaseController
 
         $this->filters = new FilterController($this->attributes, [$this->data->minPrice, $this->data->maxPrice]);
         $this->filters->set_slug($term);
-        $this->filters->set_action("do_search");
+        $this->filters->set_action("propel_do_search");
         $this->filters->set_prop('term');
         $this->filters->set_liststyle($style);
 
@@ -858,7 +1236,7 @@ class ProductController extends BaseController
         $this->pagename = PageController::get_slug(PageType::SEARCH_PAGE);
 
         $paging_data = $this->data;
-        $do_action = "do_search";
+        $do_action = "propel_do_search";
         $prop_name = "term";
         $prop_value = $term;
 
@@ -991,7 +1369,7 @@ class ProductController extends BaseController
         $this->filters = new FilterController($this->attributes, [$this->data->minPrice, $this->data->maxPrice]);
         $this->filters->set_slug($term);
         $this->filters->set_prop('manufacturers');
-        $this->filters->set_action("do_brand");
+        $this->filters->set_action("propel_do_brand");
         $this->filters->set_liststyle($style);
 
         $this->search_categories = [];
@@ -1011,7 +1389,7 @@ class ProductController extends BaseController
         $this->pagename = PageController::get_slug(PageType::BRAND_PAGE);
 
         $paging_data = $this->data;
-        $do_action = "do_brand";
+        $do_action = "propel_do_brand";
         $prop_name = "manufacturers";
         $prop_value = $term;
 
@@ -1254,7 +1632,18 @@ class ProductController extends BaseController
     {
         $language = PROPELLER_LANG;
 
-        $gql = $this->model->check_product_language($slug, $productId, $type, $language);
+        $company_id = null;
+        $contact_id = null;
+        $customer_id = null;
+
+        if (UserController::is_propeller_logged_in()) {
+            if (UserController::is_contact())
+                $company_id = UserController::get_company()->companyId;
+            else if (UserController::is_customer())
+                $customer_id = UserController::user()->customerId;
+        }
+
+        $gql = $this->model->check_product_language($slug, $productId, $type, $language, $company_id, $contact_id, $customer_id);
 
         $response = $this->query($gql, $type);
 
@@ -1310,6 +1699,17 @@ class ProductController extends BaseController
     {
         $product_data = $this->check_product_language($slug, $productId, 'product');
 
+        $company_id = null;
+        $contact_id = null;
+        $customer_id = null;
+
+        if (UserController::is_propeller_logged_in()) {
+            if (UserController::is_contact())
+                $company_id = UserController::get_company()->companyId;
+            else if (UserController::is_customer())
+                $customer_id = UserController::user()->customerId;
+        }
+
         if ($product_data->exists) {
             $gql = $this->model->get_product(
                 $productId
@@ -1319,13 +1719,17 @@ class ProductController extends BaseController
                     'name' => MediaImagesType::LARGE
                 ], MediaType::IMAGES),
                 [],
-                PROPELLER_LANG
+                PROPELLER_LANG,
+                $company_id,
+                $contact_id,
+                $customer_id
             );
 
             // var_dump($gql->query);
             // var_dump(json_encode($gql->variables));
 
             $product_data = $this->query($gql, $this->type);
+
 
             return $product_data;
         } else {
@@ -1340,7 +1744,7 @@ class ProductController extends BaseController
         $cluster_data = $this->check_product_language($slug, $clusterId, 'cluster');
 
         if ($clusterId) {
-            $cluster_transient = PROPELLER_VIEWING_CLUSTER . '_' . $clusterId . '_' . PROPELLER_LANG;
+            $cluster_transient = $this->cluster_cache_key($clusterId);
 
             $clusterId = (int) $clusterId;
 
@@ -1443,7 +1847,7 @@ class ProductController extends BaseController
                     "CUSTOM_KEYWORDS"
                 ],
                 'boost' => 5
-            ], 
+            ],
             [
                 'fieldNames' => [
                     "DESCRIPTION",
@@ -1544,7 +1948,7 @@ class ProductController extends BaseController
             } else if (UserController::is_customer())
                 $qry_params['userId'] = SessionController::get(PROPELLER_USER_DATA)->userId;
         }
-        
+
         $qry_params['searchFields'] = [
             [
                 'fieldNames' => [
@@ -1554,7 +1958,7 @@ class ProductController extends BaseController
                     "CUSTOM_KEYWORDS"
                 ],
                 'boost' => 5
-            ], 
+            ],
             [
                 'fieldNames' => [
                     "DESCRIPTION",
@@ -1606,12 +2010,17 @@ class ProductController extends BaseController
         if (sizeof($products) > 12)
             array_pop($products);
 
-        $this->set_cookie(PROPELLER_RECENT_PRODS_COOKIE, implode(',', $products));
+        // Only when it changed. Re-sending an identical cookie makes every repeat view
+        // emit a Set-Cookie, which stops a full-page cache storing the page.
+        $value = implode(',', $products);
+
+        if ($value !== (string) $cookie)
+            $this->set_cookie(PROPELLER_RECENT_PRODS_COOKIE, $value);
     }
 
     public function preserve_cluster($clusterId, $data)
     {
-        $cluster_transient = PROPELLER_VIEWING_CLUSTER . '_' . $clusterId . '_' . PROPELLER_LANG;
+        $cluster_transient = $this->cluster_cache_key($clusterId);
 
         if (false === CacheController::get($cluster_transient))
             CacheController::set($cluster_transient, $data, 30 * MINUTE_IN_SECONDS);

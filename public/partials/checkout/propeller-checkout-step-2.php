@@ -173,11 +173,10 @@ $delivery_address = $this->get_delivery_address();
                     <div class="row">
                         <div class="col-12">
                             <form name="checkout-delivery" class="form-handler checkout-form validate" method="post">
-                                <input type="hidden" name="action" value="cart_update_address" />
+                                <input type="hidden" name="action" value="propel_cart_update_address" />
                                 <input type="hidden" name="step" value="<?php echo esc_attr($slug); ?>" />
                                 <input type="hidden" name="next_step" value="3" />
                                 <input type="hidden" name="type" value="<?php echo esc_attr(AddressTypeCart::DELIVERY); ?>" />
-                                <input type="hidden" name="icp" value="N" />
                                 <input type="hidden" name="phone" value="none-provided" />
 
                                 <fieldset>
@@ -308,7 +307,7 @@ $delivery_address = $this->get_delivery_address();
 
                                                     <?php
                                                     $countries = propel_get_countries();
-                                                    $selected = 'NL';
+                                                    $selected = propel_get_home_country();
 
                                                     if (isset($delivery_address->country) && !empty($delivery_address->country))
                                                         $selected = $delivery_address->country;

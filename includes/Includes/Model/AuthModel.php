@@ -97,26 +97,6 @@ class AuthModel extends BaseModel {
         return $return;
     }
 
-    public function logout($args) {
-        $gql = '
-            mutation WPLogoutMutation(
-                $siteId: Int
-            ){
-                logout(siteId: $siteId) {
-                    todo
-                }
-            }       
-        ';
-
-        $return = new stdClass();
-        $return->query = $gql;
-        $return->variables = [
-            'siteId' => $args['siteId']
-        ];
-
-        return $return;
-    }
-
     public function reset_claims($email, $uid) {
         $gql = "
             mutation WPResetClaims(

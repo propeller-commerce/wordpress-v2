@@ -25,6 +25,10 @@ class ProductAjaxController extends BaseAjaxController
     {
         $this->init_ajax();
 
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
+
         $_REQUEST = $this->sanitize($_REQUEST);
 
         if (isset($_REQUEST['action'])) {
@@ -42,6 +46,10 @@ class ProductAjaxController extends BaseAjaxController
     {
         $this->init_ajax();
 
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
+
         $data = $this->sanitize($_POST);
 
         unset($data['action']);
@@ -55,6 +63,10 @@ class ProductAjaxController extends BaseAjaxController
     {
         $this->init_ajax();
 
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
+
         $data = $this->sanitize($_POST);
 
         unset($data['action']);
@@ -67,6 +79,10 @@ class ProductAjaxController extends BaseAjaxController
     public function global_search()
     {
         $this->init_ajax();
+
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
 
         $data = $this->sanitize($_POST);
 
@@ -115,6 +131,10 @@ class ProductAjaxController extends BaseAjaxController
     public function quick_product_search()
     {
         $this->init_ajax();
+
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
 
         $data = $this->sanitize($_POST);
 
@@ -166,6 +186,10 @@ class ProductAjaxController extends BaseAjaxController
     {
         $this->init_ajax();
 
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
+
         $data = $this->sanitize($_POST);
 
         if (!isset($data['id']))
@@ -186,6 +210,10 @@ class ProductAjaxController extends BaseAjaxController
     {
         $this->init_ajax();
 
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
+
         $data = $this->sanitize($_POST);
 
         if (!isset($data['slug']))
@@ -205,6 +233,10 @@ class ProductAjaxController extends BaseAjaxController
     {
         $this->init_ajax();
 
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
+
         $data = $this->sanitize($_POST);
 
         if (!isset($data['slug']))
@@ -223,6 +255,10 @@ class ProductAjaxController extends BaseAjaxController
     public function load_slider_products()
     {
         $this->init_ajax();
+
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
 
         $data = $this->sanitize($_POST);
 
@@ -249,16 +285,68 @@ class ProductAjaxController extends BaseAjaxController
         die(json_encode($response));
     }
 
+    /**
+     * Record one product or cluster as viewed.
+     *
+     * Exists so a product page need not write the recently-viewed cookie while it is
+     * being rendered. A response that sets a cookie cannot be stored by a full-page
+     * cache, which meant every visitor's first view of a product blocked the store and
+     * only revisited products were ever cached.
+     */
+    public function track_recently_viewed()
+    {
+        $this->init_ajax();
+
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
+
+        $ref = isset($_POST['ref']) ? sanitize_text_field(wp_unslash($_POST['ref'])) : '';
+        $parts = explode('-', $ref);
+
+        if (count($parts) != 2 || !in_array($parts[0], ['PRODUCT', 'CLUSTER']) || !is_numeric($parts[1])) {
+            wp_send_json_error(['message' => __('Invalid product reference.', 'propeller-ecommerce-v2')]);
+        }
+
+        $this->product->preserve_recently_viewed($parts[0] . '-' . (int) $parts[1]);
+
+        wp_send_json_success();
+    }
+
     public function get_recently_viewed_products()
     {
         $this->init_ajax();
 
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
+
         $data = $this->sanitize($_POST);
+
+        // Both absent is the normal case with a full-page cache active.
+        $product_ids = isset($data['product_ids']) ? (array) $data['product_ids'] : [];
+        $cluster_ids = isset($data['cluster_ids']) ? (array) $data['cluster_ids'] : [];
+
+        // With a full-page cache active the ids are not rendered into the page, so fall
+        // back to the cookie. It is HttpOnly, so JavaScript cannot pass them in.
+        if (empty($product_ids) && empty($cluster_ids)) {
+            foreach (explode(',', (string) $this->product->get_cookie(PROPELLER_RECENT_PRODS_COOKIE)) as $entry) {
+                $parts = explode('-', trim($entry));
+
+                if (count($parts) != 2 || !is_numeric($parts[1]))
+                    continue;
+
+                if ($parts[0] == 'CLUSTER')
+                    $cluster_ids[] = (int) $parts[1];
+                else
+                    $product_ids[] = (int) $parts[1];
+            }
+        }
 
         $response = new stdClass();
         $response->content = $this->product->get_recently_viewed_products([
-            'productIds' => $data['product_ids'],
-            'clusterIds' => $data['cluster_ids'],
+            'productIds' => $product_ids,
+            'clusterIds' => $cluster_ids,
         ]);
 
         $response->status = true;
@@ -270,6 +358,10 @@ class ProductAjaxController extends BaseAjaxController
     public function load_crossupsells()
     {
         $this->init_ajax();
+
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
 
         $data = $this->sanitize($_POST);
 
@@ -286,6 +378,10 @@ class ProductAjaxController extends BaseAjaxController
     {
         $this->init_ajax();
 
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
+
         $data = $this->sanitize($_POST);
 
         $response = new stdClass();
@@ -301,6 +397,10 @@ class ProductAjaxController extends BaseAjaxController
     {
         $this->init_ajax();
 
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
+
         $data = $this->sanitize($_POST);
 
         $response = new stdClass();
@@ -315,6 +415,10 @@ class ProductAjaxController extends BaseAjaxController
     public function load_product_videos()
     {
         $this->init_ajax();
+
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
 
         $data = $this->sanitize($_POST);
 

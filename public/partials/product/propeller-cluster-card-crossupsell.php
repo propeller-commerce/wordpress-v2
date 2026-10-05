@@ -50,7 +50,7 @@ $cluster_product = $crossupsell->defaultProduct;
         </div>
     </figure>
     <div class="card-body product-card-description">
-        <div class="product-code"><?php echo esc_html(__('SKU', 'propeller-ecommerce-v2')); ?>: <?php echo esc_html($crossupsell->sku); ?></div>
+        <div class="product-code"><?php echo esc_html(__('SKU', 'propeller-ecommerce-v2')); ?>: <?php echo esc_html($crossupsell->code); ?></div>
         <div class="product-name">
 
             <!-- build the product urls with the classId of the product (temporary) -->

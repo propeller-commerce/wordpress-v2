@@ -21,7 +21,7 @@ $index = 0;
                 <span class="total"><span class="symbol"><?php echo esc_html(PropellerHelper::currency()); ?></span> <?php echo esc_html($invoice->total); ?></span>
             </div>
             <div class="col-md-2">
-                <a href="#" data-action="download_secure_attachment" data-attachment="<?php echo esc_attr($attachment->id); ?>" class="d-flex align-items-center download-pdf-link secure-attachment-btn" target="_blank">
+                <a href="#" data-action="propel_download_secure_attachment" data-attachment="<?php echo esc_attr($attachment->id); ?>" class="d-flex align-items-center download-pdf-link secure-attachment-btn" target="_blank">
                     <svg class="icon icon-download icon-arrow-download" aria-hidden="true">
                         <use class="shape-download" xlink:href="#shape-download"></use>
                     </svg>

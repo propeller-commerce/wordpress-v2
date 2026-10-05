@@ -14,40 +14,11 @@ $countries = propel_get_countries();
     </symbol>
 </svg>
 <div class="container-fluid px-0 propeller-account-wrapper">
-    <script type="application/ld+json">
-        {
-            "@context": "http://schema.org",
-            "@type": "BreadcrumbList",
-            "itemListElement": [{
-                    "@type": "ListItem",
-                    "position": 1,
-                    "item": {
-                        "@type": "Thing",
-                        "@id": "<?php echo esc_url(home_url()); ?>",
-                        "name": "<?php echo esc_attr(__("Home", "propeller-ecommerce-v2")); ?>"
-                    }
-                },
-                {
-                    "@type": "ListItem",
-                    "position": 2,
-                    "item": {
-                        "@type": "Thing",
-                        "@id": "<?php echo esc_url($this->buildUrl('', PageController::get_slug(PageType::MY_ACCOUNT_PAGE))); ?>",
-                        "name": "<?php echo esc_attr(__("My account", "propeller-ecommerce-v2")); ?>"
-                    }
-                },
-                {
-                    "@type": "ListItem",
-                    "position": 3,
-                    "item": {
-                        "@type": "Thing",
-                        "@id": "<?php echo esc_url($this->buildUrl('', PageController::get_slug(PageType::QUOTATIONS_PAGE))); ?>",
-                        "name": "<?php echo esc_attr(__("My quotes", "propeller-ecommerce-v2")); ?>
-                    }
-                }
-            ]
-        }
-    </script>
+    <?php propel_print_breadcrumb_jsonld([
+        ['url' => home_url(), 'name' => __("Home", "propeller-ecommerce-v2")],
+        ['url' => $this->buildUrl('', PageController::get_slug(PageType::MY_ACCOUNT_PAGE)), 'name' => __("My account", "propeller-ecommerce-v2")],
+        ['url' => $this->buildUrl('', PageController::get_slug(PageType::QUOTATIONS_PAGE)), 'name' => __("My quotes", "propeller-ecommerce-v2")],
+    ]); ?>
 
     <div class="row">
         <div class="col">

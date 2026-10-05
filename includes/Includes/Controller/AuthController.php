@@ -27,8 +27,14 @@ class AuthController extends BaseController {
         $type = 'magicTokenLogin';
 
         $gql = $this->model->magic_token_login($magic_token);
-        
+
+        // A magic token login must never depend on prior auth state — a stale/expired
+        // access token from a leftover session would make the mutation fail intermittently.
+        $this->omit_access_token(true);
+
         $loginData = $this->query($gql, $type);
+
+        $this->omit_access_token(false);
 
         return $loginData;
     }
@@ -45,16 +51,6 @@ class AuthController extends BaseController {
         $loginData = $this->query($gql, $type);
 
         return $loginData;
-    }
-
-    public function logout() {
-        $type = 'logout';
-
-        $gql = $this->model->logout(['siteId' => PROPELLER_SITE_ID]);
-        
-        $logoutData = $this->query($gql, $type);
-
-        return $logoutData;
     }
 
     public function create($args) {

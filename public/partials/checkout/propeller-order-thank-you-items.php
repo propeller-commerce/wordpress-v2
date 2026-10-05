@@ -20,43 +20,51 @@ $user_prices = SessionController::get(PROPELLER_SPECIFIC_PRICES);
         }
     }
     foreach ($order->items as $item) {
-        if (!$item->product)
-            continue;
-
-        $item->product = new Product($item->product);
+        // The catalog returns null for a product it hides from this customer. The order
+        // line is still part of the order, so render it from the line's own name and sku
+        // rather than skipping it - that skip is what made the item vanish from this page.
+        $item->product = is_null($item->product) ? null : new Product($item->product);
         if ($item->class == strtolower(ProductClass::Product) && $item->isBonus !== 'Y') {
             if ($item->parentOrderItemId == null) {
     ?>
 
                 <div class="row g-0 align-items-start align-items-md-center sc-item">
                     <div class="col-2 col-md-1 product-image">
-                        <?php if ($item->product->cluster == null) { ?>
-                            <a href="<?php echo esc_url($obj->buildUrl(PageController::get_slug(PageType::PRODUCT_PAGE), $item->product->slug[0]->value, $item->product->urlId)); ?>">
+                        <?php if (!is_null($item->product)) { ?>
+                            <?php if ($item->product->cluster == null) { ?>
+                                <a href="<?php echo esc_url($obj->buildUrl(PageController::get_slug(PageType::PRODUCT_PAGE), $item->product->slug[0]->value, $item->product->urlId)); ?>">
                             <?php } else { ?>
                                 <a href="<?php echo esc_url($obj->buildUrl(PageController::get_slug(PageType::CLUSTER_PAGE), $item->product->cluster->slug[0]->value, $item->product->cluster->urlId)); ?>">
-                                <?php } ?>
+                            <?php } ?>
                                 <?php if ($item->product->has_images()) { ?>
-                                    <img class="img-fluid" src="<?php echo esc_url($item->product->images[0]->images[0]->url); ?>" alt="<?php echo esc_attr($item->product->name[0]->value); ?>">
+                                    <img class="img-fluid" src="<?php echo esc_url($item->product->images[0]->images[0]->url); ?>" alt="<?php echo esc_attr($item->name); ?>">
                                 <?php } else { ?>
                                     <img class="img-fluid" src="<?php echo esc_url($obj->assets_url . '/img/no-image-card.webp'); ?>" alt="<?php echo esc_attr(__('No image found', 'propeller-ecommerce-v2')); ?>">
                                 <?php } ?>
                                 </a>
+                        <?php } else { ?>
+                            <img class="img-fluid" src="<?php echo esc_url($obj->assets_url . '/img/no-image-card.webp'); ?>" alt="<?php echo esc_attr($item->name); ?>">
+                        <?php } ?>
                     </div>
                     <div class="col-10 col-md-7 product-description">
                         <div class="product-name">
-                            <?php if ($item->product->cluster == null) { ?>
-                                <a class="product-name" href="<?php echo esc_url($obj->buildUrl(PageController::get_slug(PageType::PRODUCT_PAGE), $item->product->slug[0]->value, $item->product->urlId)); ?>">
+                            <?php if (!is_null($item->product)) { ?>
+                                <?php if ($item->product->cluster == null) { ?>
+                                    <a class="product-name" href="<?php echo esc_url($obj->buildUrl(PageController::get_slug(PageType::PRODUCT_PAGE), $item->product->slug[0]->value, $item->product->urlId)); ?>">
                                 <?php } else { ?>
                                     <a class="product-name" href="<?php echo esc_url($obj->buildUrl(PageController::get_slug(PageType::CLUSTER_PAGE), $item->product->cluster->slug[0]->value, $item->product->cluster->urlId)); ?>">
-                                    <?php } ?>
+                                <?php } ?>
                                     <?php echo esc_html($item->product->get_name()); ?>
                                     </a>
+                            <?php } else { ?>
+                                <?php echo esc_html($item->name); ?>
+                            <?php } ?>
                         </div>
                         <div class="product-sku">
                             <?php echo esc_html(__('SKU', 'propeller-ecommerce-v2')); ?>: <?php echo esc_html($item->sku); ?>
                         </div>
 
-                        <?php apply_filters('propel_product_surcharges', $item->product); ?>
+                        <?php if (!is_null($item->product)) apply_filters('propel_product_surcharges', $item->product); ?>
 
                     </div>
                     <div class="pl-22 col-10 col-md-4 ms-auto d-flex align-items-center justify-content-md-between">
@@ -76,11 +84,11 @@ $user_prices = SessionController::get(PROPELLER_SPECIFIC_PRICES);
                 </div>
                 <?php if (isset($childrenMap[$item->id])) {
                     foreach ($childrenMap[$item->id] as $child) {
-                        $child->product = new Product($child->product); ?>
+                        $child->product = is_null($child->product) ? null : new Product($child->product); ?>
                         <div class="sc-cluster-item">
                             <div class="row g-0">
                                 <div class="col-10 col-md-7 offset-2 offset-md-1 product-description">
-                                    <?php echo esc_html($child->product->get_name()); ?>
+                                    <?php echo esc_html(is_null($child->product) ? $child->name : $child->product->get_name()); ?>
                                 </div>
                                 <div class="pl-22 col-10 col-md-4 ms-auto d-flex align-items-center justify-content-md-between">
                                     <div class="item-quantity">
@@ -114,21 +122,28 @@ $user_prices = SessionController::get(PROPELLER_SPECIFIC_PRICES);
                 </div>
                 <?php if (isset($item->bonusitems) && count($item->bonusitems) > 0) {
                     foreach ($item->bonusitems as $bonusItem) {
-                        $bonusItem->product = new Product($bonusItem->product); ?>
+                        $bonusItem->product = is_null($bonusItem->product) ? null : new Product($bonusItem->product); ?>
                         <div class="order-bonus-item">
                             <div class="row g-0 align-items-center">
                                 <div class="col-2 col-md-1 order-bonus-image">
-                                    <a href="<?php echo esc_url($obj->buildUrl(PageController::get_slug(PageType::PRODUCT_PAGE), $bonusItem->product->slug[0]->value, $bonusItem->product->urlId)); ?>">
-                                        <img class="img-fluid" loading="lazy" src="<?php echo esc_url($bonusItem->product->has_images() ? $bonusItem->product->images[0]->images[0]->url : $obj->assets_url . '/img/no-image-card.webp'); ?>" alt="<?php echo esc_attr($bonusItem->product->name[0]->value); ?>">
-
-                                    </a>
+                                    <?php if (!is_null($bonusItem->product)) { ?>
+                                        <a href="<?php echo esc_url($obj->buildUrl(PageController::get_slug(PageType::PRODUCT_PAGE), $bonusItem->product->slug[0]->value, $bonusItem->product->urlId)); ?>">
+                                            <img class="img-fluid" loading="lazy" src="<?php echo esc_url($bonusItem->product->has_images() ? $bonusItem->product->images[0]->images[0]->url : $obj->assets_url . '/img/no-image-card.webp'); ?>" alt="<?php echo esc_attr($bonusItem->name); ?>">
+                                        </a>
+                                    <?php } else { ?>
+                                        <img class="img-fluid" loading="lazy" src="<?php echo esc_url($obj->assets_url . '/img/no-image-card.webp'); ?>" alt="<?php echo esc_attr($bonusItem->name); ?>">
+                                    <?php } ?>
 
                                 </div>
                                 <div class="col-10 col-md-7 order-bonus-description">
                                     <div class="order-bonus-productname">
-                                        <a href="<?php echo esc_url($obj->buildUrl(PageController::get_slug(PageType::PRODUCT_PAGE), $bonusItem->product->slug[0]->value, $bonusItem->product->urlId)); ?>">
-                                            <?php echo esc_html($bonusItem->product->name[0]->value); ?>
-                                        </a>
+                                        <?php if (!is_null($bonusItem->product)) { ?>
+                                            <a href="<?php echo esc_url($obj->buildUrl(PageController::get_slug(PageType::PRODUCT_PAGE), $bonusItem->product->slug[0]->value, $bonusItem->product->urlId)); ?>">
+                                                <?php echo esc_html($bonusItem->product->get_name()); ?>
+                                            </a>
+                                        <?php } else { ?>
+                                            <?php echo esc_html($bonusItem->name); ?>
+                                        <?php } ?>
                                     </div>
                                     <div class="order-bonus-productcode">
                                         <?php echo esc_html(__('SKU', 'propeller-ecommerce-v2')); ?>: <?php echo esc_html($bonusItem->sku); ?>
@@ -153,17 +168,24 @@ $user_prices = SessionController::get(PROPELLER_SPECIFIC_PRICES);
                     <div class="order-bonus-item">
                         <div class="row g-0 align-items-center">
                             <div class="col-2 col-md-1 order-bonus-image">
-                                <a href="<?php echo esc_url($obj->buildUrl(PageController::get_slug(PageType::PRODUCT_PAGE), $item->product->slug[0]->value, $item->product->urlId)); ?>">
-                                    <img class="img-fluid" src="<?php echo esc_url($item->product->has_images() ? $item->product->images[0]->images[0]->url : $obj->assets_url . '/img/no-image-card.webp'); ?>" alt="<?php echo esc_attr($item->product->name[0]->value); ?>">
-
-                                </a>
+                                <?php if (!is_null($item->product)) { ?>
+                                    <a href="<?php echo esc_url($obj->buildUrl(PageController::get_slug(PageType::PRODUCT_PAGE), $item->product->slug[0]->value, $item->product->urlId)); ?>">
+                                        <img class="img-fluid" src="<?php echo esc_url($item->product->has_images() ? $item->product->images[0]->images[0]->url : $obj->assets_url . '/img/no-image-card.webp'); ?>" alt="<?php echo esc_attr($item->name); ?>">
+                                    </a>
+                                <?php } else { ?>
+                                    <img class="img-fluid" src="<?php echo esc_url($obj->assets_url . '/img/no-image-card.webp'); ?>" alt="<?php echo esc_attr($item->name); ?>">
+                                <?php } ?>
 
                             </div>
                             <div class="col-10 col-md-7 order-bonus-description">
                                 <div class="order-bonus-productname">
-                                    <a href="<?php echo esc_url($obj->buildUrl(PageController::get_slug(PageType::PRODUCT_PAGE), $item->product->slug[0]->value, $item->product->urlId)); ?>">
-                                        <?php echo esc_html($item->product->name[0]->value); ?>
-                                    </a>
+                                    <?php if (!is_null($item->product)) { ?>
+                                        <a href="<?php echo esc_url($obj->buildUrl(PageController::get_slug(PageType::PRODUCT_PAGE), $item->product->slug[0]->value, $item->product->urlId)); ?>">
+                                            <?php echo esc_html($item->product->get_name()); ?>
+                                        </a>
+                                    <?php } else { ?>
+                                        <?php echo esc_html($item->name); ?>
+                                    <?php } ?>
                                 </div>
                                 <div class="order-bonus-productcode">
                                     <?php echo esc_html(__('SKU', 'propeller-ecommerce-v2')); ?>: <?php echo esc_html($item->sku); ?>

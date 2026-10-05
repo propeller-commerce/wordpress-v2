@@ -48,7 +48,7 @@ if ($is_valid) { ?>
 
 <div class="col-12 col-md-6">
     <form name="checkout-notes" class="form-handler checkout-form validate checkout-notes" method="post">
-        <input type="hidden" name="action" value="change_order_status" />
+        <input type="hidden" name="action" value="propel_change_order_status" />
         <input type="hidden" name="send_email" value="true" />
         <input type="hidden" name="add_pdf" value="true" />
         <input type="hidden" name="status" value="NEW" />

@@ -22,6 +22,10 @@ class OrderAjaxController extends BaseAjaxController
     {
         $this->init_ajax();
 
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
+
         $data = $this->sanitize($_REQUEST);
 
         $response = $this->order->change_status($data);
@@ -35,6 +39,10 @@ class OrderAjaxController extends BaseAjaxController
     {
         $this->init_ajax();
 
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
+
         $response = $this->order->orders(true);
 
         die(json_encode($response));
@@ -43,6 +51,10 @@ class OrderAjaxController extends BaseAjaxController
     public function get_quotes()
     {
         $this->init_ajax();
+
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
 
         $response = $this->order->quotations(true);
 

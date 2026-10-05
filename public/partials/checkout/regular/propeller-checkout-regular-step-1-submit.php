@@ -12,7 +12,7 @@ use Propeller\Includes\Enum\AddressTypeCart;
 </svg>
 <form name="checkout" class="form-handler checkout-form validate" method="post" action="">
 
-    <input type="hidden" name="action" value="cart_step_1" />
+    <input type="hidden" name="action" value="propel_cart_step_1" />
     <input type="hidden" name="step" value="<?php echo esc_attr($slug); ?>" />
     <input type="hidden" name="next_step" value="<?php echo esc_attr(!empty($cart->deliveryAddress->street) ? 3 : 2); ?>" />
 
@@ -37,7 +37,17 @@ use Propeller\Includes\Enum\AddressTypeCart;
                             </h4>
                             <?php echo esc_html(__('Please fill in your invoice address in order to continue', 'propeller-ecommerce-v2')); ?>
                         </div>
-                    <?php } else { ?>
+                    <?php } else if (empty($cart->invoiceAddress->street) && UserController::is_propeller_logged_in()) { ?>
+                        <div class="alert alert-info mt-4" role="alert">
+                            <h4 class="alert-heading d-flex justify-content-start align-items-center">
+                                <svg class="icon icon-warning" aria-hidden="true">
+                                    <use xlink:href="#shape-checkout-warning"></use>
+                                </svg>
+                                <span><?php echo esc_html(__('Invoice address', 'propeller-ecommerce-v2')); ?></span>
+                            </h4>
+                            <?php echo esc_html(__('Please fill in your invoice address in order to continue', 'propeller-ecommerce-v2')); ?>
+                        </div>
+                    <?php }else { ?>
                         <button type="submit" class="btn-proceed"><?php echo esc_html(__('Continue', 'propeller-ecommerce-v2')); ?></button>
                     <?php } ?>
                     <?php /* if (!empty($cart->invoiceAddress->street)) { ?>

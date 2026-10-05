@@ -69,7 +69,7 @@ $user_prices = SessionController::get(PROPELLER_SPECIFIC_PRICES);
                 <?php } else { ?>
                     <form class="add-to-basket-form d-flex justify-content-end align-items-center" name="add-product" method="post">
                         <input type="hidden" name="product_id" value="<?php echo esc_attr($product->productId); ?>">
-                        <input type="hidden" name="action" value="cart_add_item">
+                        <input type="hidden" name="action" value="propel_cart_add_item">
                         <?php $minQuantity = $product->minimumQuantity;
                         if ($product->unit >= $product->minimumQuantity)
                             $minQuantity = $product->unit;
@@ -101,7 +101,7 @@ $user_prices = SessionController::get(PROPELLER_SPECIFIC_PRICES);
             <form name="delete-favorite" method="post" class="delete-favorite-item-form">
                 <input type="hidden" name="list_id" value="<?php echo esc_attr($obj->data->id); ?>">
                 <input type="hidden" name="product_id[]" value="<?php echo esc_attr($product->productId); ?>">
-                <input type="hidden" name="action" value="delete_favorite">
+                <input type="hidden" name="action" value="propel_delete_favorite">
                 <div class="input-group">
                     <button type="button" data-bs-toggle="modal" data-bs-target="#delete_favorite_<?php echo esc_attr($product->productId); ?>" class="btn-delete d-flex align-items-start align-items-md-center justify-content-end">
                         <svg fill="#000000" version="1.1" id="cross" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 490 490" xml:space="preserve">

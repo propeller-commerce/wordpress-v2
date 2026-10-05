@@ -27,6 +27,10 @@ class ShoppingCartAjaxController extends BaseAjaxController
     {
         $this->init_ajax();
 
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
+
         $response = $this->shoppingCart->load_mini_cart();
 
         die(json_encode($response));
@@ -87,29 +91,42 @@ class ShoppingCartAjaxController extends BaseAjaxController
             if (isset($data['product_id']) && is_array($data['product_id']) && count($data['product_id'])) {
                 $responses = [];
                 $child_items = [];
+                $items_messages = [];
+                $items_content = [];
 
                 foreach ($data['product_id'] as $index => $product_id) {
+                    if (!isset($data['quantity'][$index]))
+                        continue;
+
                     $price = apply_filters('propel_shopping_cart_get_item_price', 'dummy', $product_id, (int) $data['quantity'][$index]);
 
-                    if (isset($data['quantity'][$index])) {
-                        $responses[] = $this->shoppingCart->add_item(
-                            (int) $data['quantity'][$index],
-                            $product_id,
-                            (isset($data['notes'][$index]) ? $data['notes'][$index] : ''),
-                            $price,
-                            $child_items
-                        );
-                    }
+                    // add_item($quantity, $product_id, $cluster_id, $notes, $price, $child_items)
+                    // - the previous call omitted $cluster_id, so notes landed in
+                    // clusterId, the price landed in notes and child items in price.
+                    $responses[] = $this->shoppingCart->add_item(
+                        (int) $data['quantity'][$index],
+                        $product_id,
+                        isset($data['cluster_id'][$index]) ? $data['cluster_id'][$index] : null,
+                        isset($data['notes'][$index]) ? $data['notes'][$index] : '',
+                        $price,
+                        $child_items
+                    );
                 }
 
                 $has_errors = false;
 
-                foreach ($responses as $response) {
-                    if ($response->postprocess->error) {
-                        $items_messages[] = '<span class="text-danger">' . $response->postprocess->message . '</span>';
+                foreach ($responses as $item_response) {
+                    if (!isset($item_response->postprocess)) {
+                        $has_errors = true;
+
+                        continue;
+                    }
+
+                    if ($item_response->postprocess->error) {
+                        $items_messages[] = '<span class="text-danger">' . $item_response->postprocess->message . '</span>';
                         $has_errors = true;
                     } else {
-                        $added_item = $this->shoppingCart->get_item_by_product_id($response->postprocess->item->productId);
+                        $added_item = $this->shoppingCart->get_item_by_product_id($item_response->postprocess->item->productId);
 
                         $items_messages[]    = '<span class="text-success">' . $added_item->product->get_name() . " added to cart</span>";
 
@@ -367,6 +384,24 @@ class ShoppingCartAjaxController extends BaseAjaxController
         if ($this->validate_form_request('nonce')) {
             $data = $this->sanitize($_POST);
 
+            // ICP is decided server-side (ShoppingCartController::ics_icp), never by the client.
+            unset($data['icp']);
+
+            $context = isset($data['type']) && $data['type'] == AddressTypeCart::INVOICE
+                ? 'cart_invoice'
+                : 'cart_delivery';
+
+            if (isset($data['country']) && !propel_is_country_allowed($data['country'], $context)) {
+                $postprocess->message = propel_country_not_allowed_message($context);
+                $postprocess->error = true;
+                $postprocess->success = false;
+                $postprocess->toast = true;
+                $response->postprocess = $postprocess;
+                $response->object = 'Checkout';
+
+                die(json_encode($response));
+            }
+
             $addr_response = null;
 
             $response = $this->shoppingCart->update_address($data);
@@ -516,24 +551,20 @@ class ShoppingCartAjaxController extends BaseAjaxController
         if ($this->validate_form_request('nonce')) {
             $data = $this->sanitize($_POST);
 
+            // ICP is decided server-side (ShoppingCartController::ics_icp), never by the client.
+            unset($data['icp']);
+
             $method = $data['method'];
             $addressController = new AddressController();
             $addressController->set_user();
 
             $this->shoppingCart->change_order_type($method, false);
 
+            $is_pickup = $method == $this->shoppingCart->get_order_types()->items[OrderType::PICKUP]->value;
+
             if (!UserController::is_propeller_logged_in() && PROPELLER_ANONYMOUS_ORDERS) {
-                if ($method == $this->shoppingCart->get_order_types()->items[OrderType::PICKUP]->value) {
-                    $pickup_address = $addressController->get_external_addresses(['id' => (int) $data['delivery_address']]);
-
-                    if (is_object($pickup_address)) {
-                        $pickup_address->type = AddressType::DELIVERY;
-                        $pickup_address->email = $data['orderconfirm_email'];
-
-                        $response = $this->shoppingCart->update_address((array) $pickup_address);
-
-                        SessionController::set(PROPELLER_DEFAULT_DELIVERY_ADDRESS_CHANGED, $pickup_address->id);
-                    }
+                if ($is_pickup) {
+                    $response = $this->set_pickup_address($addressController, $data);
                 } else {
                     $response = $this->shoppingCart->update_address($data);
                 }
@@ -562,17 +593,8 @@ class ShoppingCartAjaxController extends BaseAjaxController
 
                             SessionController::set(PROPELLER_DEFAULT_DELIVERY_ADDRESS_CHANGED, $selected_address_id);
                         }
-                    } else if ($method == $this->shoppingCart->get_order_types()->items[OrderType::PICKUP]->value) {
-                        $pickup_address = $addressController->get_external_addresses(['id' => (int) $data['delivery_address']]);
-
-                        if (is_object($pickup_address)) {
-                            $pickup_address->type = AddressTypeCart::DELIVERY;
-                            $pickup_address->email = $data['orderconfirm_email'];
-
-                            $response = $this->shoppingCart->update_address((array) $pickup_address);
-
-                            SessionController::set(PROPELLER_DEFAULT_DELIVERY_ADDRESS_CHANGED, $pickup_address->id);
-                        }
+                    } else if ($is_pickup) {
+                        $response = $this->set_pickup_address($addressController, $data);
                     }
                 }
             }
@@ -592,6 +614,84 @@ class ShoppingCartAjaxController extends BaseAjaxController
         $response->postprocess = $postprocess;
 
         die(json_encode($response));
+    }
+
+    protected function set_pickup_address($addressController, $data)
+    {
+        $response = null;
+
+        $warehouse = $this->get_pickup_warehouse($data);
+
+        if (!is_object($warehouse) || !isset($warehouse->address) || !is_object($warehouse->address))
+            return $response;
+
+        $pickup_address = clone $warehouse->address;
+
+        $pickup_address->type = AddressTypeCart::DELIVERY;
+
+        if (isset($data['orderconfirm_email']))
+            $pickup_address->email = $data['orderconfirm_email'];
+
+        $response = $this->shoppingCart->update_address((array) $pickup_address);
+
+        if (isset($pickup_address->id))
+            SessionController::set(PROPELLER_DEFAULT_DELIVERY_ADDRESS_CHANGED, $pickup_address->id);
+
+        if (isset($warehouse->id) && (int) $warehouse->id > 0)
+            $this->set_pickup_location((int) $warehouse->id);
+
+        return $response;
+    }
+
+    protected function get_pickup_warehouse($data)
+    {
+        $warehouse_id = isset($data['warehouse_id']) ? (int) $data['warehouse_id'] : 0;
+        $address_id = isset($data['delivery_address']) ? (int) $data['delivery_address'] : 0;
+
+        if ($warehouse_id < 1 && $address_id < 1)
+            return null;
+
+        $warehouse_obj = new WarehouseController();
+
+        $warehouses = $warehouse_obj->get_warehouses([
+            'isActive' => true,
+            'isPickupLocation' => true
+        ]);
+
+        if (!is_object($warehouses) || !isset($warehouses->items) || !is_array($warehouses->items))
+            return null;
+
+        foreach ($warehouses->items as $warehouse) {
+            if ($warehouse_id > 0 && isset($warehouse->id) && (int) $warehouse->id === $warehouse_id)
+                return $warehouse;
+
+            if ($address_id > 0 && isset($warehouse->address->id) && (int) $warehouse->address->id === $address_id)
+                return $warehouse;
+        }
+
+        return null;
+    }
+
+    protected function set_pickup_location($warehouse_id)
+    {
+        $payment_data = (array) $this->shoppingCart->get_payment_data();
+        $postage_data = (array) $this->shoppingCart->get_postage_data();
+
+        unset($postage_data['requestDate']);
+
+        $postage_data['pickUpLocationId'] = $warehouse_id;
+
+        if (!isset($postage_data['partialDeliveryAllowed']))
+            $postage_data['partialDeliveryAllowed'] = 'N';
+
+        $this->shoppingCart->update(
+            $payment_data,
+            $postage_data,
+            $this->shoppingCart->get_notes(),
+            $this->shoppingCart->get_reference(),
+            $this->shoppingCart->get_extra3(),
+            $this->shoppingCart->get_extra4()
+        );
     }
 
     public function cart_step_3()
@@ -699,7 +799,9 @@ class ShoppingCartAjaxController extends BaseAjaxController
 
             $response = new stdClass();
 
-            if (empty($this->shoppingCart->invoiceAddress->street)) {
+            $invoice_address = $this->shoppingCart->get_invoice_address();
+
+            if (!is_object($invoice_address) || empty($invoice_address->street)) {
                 try {
                     $this->shoppingCart->set_user_default_cart_address();
                 } catch (Exception $ex) {
@@ -746,7 +848,12 @@ class ShoppingCartAjaxController extends BaseAjaxController
 
     public function clear_oci_cart()
     {
-        $delete_cart = $this->shoppingCart->delete_cart($_REQUEST['cart_id']);
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
+
+        $cart_id = isset($_REQUEST['cart_id']) ? sanitize_text_field(wp_unslash($_REQUEST['cart_id'])) : '';
+        $delete_cart = $this->shoppingCart->delete_cart($cart_id);
 
         die(json_encode(['success' => $delete_cart]));
     }

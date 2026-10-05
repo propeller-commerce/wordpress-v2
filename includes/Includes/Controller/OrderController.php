@@ -9,6 +9,7 @@ use Propeller\Includes\Enum\MediaType;
 use Propeller\Includes\Enum\OrderItemClass;
 use Propeller\Includes\Enum\OrderStatus;
 use Propeller\Includes\Enum\PageType;
+use Propeller\Includes\Enum\ShipmentStatus;
 use Propeller\Includes\Object\Order;
 use Propeller\Includes\Object\Product;
 use Propeller\Includes\Query\Media;
@@ -16,6 +17,7 @@ use Propeller\Propeller;
 use Propeller\PropellerHelper;
 use Propeller\PropellerUtils;
 use stdClass;
+use DateTime;
 
 class OrderController extends BaseController
 {
@@ -49,6 +51,24 @@ class OrderController extends BaseController
         $current_sort_order = 'DESC';
 
         require $this->load_template('partials', '/user/propeller-account-orders-table-header.php');
+    }
+
+    public function orders_table_search($orders)
+    {
+        $greaterThan_value = '';
+        $lessThan_value = '';
+
+        if (isset($_REQUEST['greaterThan'])) {
+            $date = new DateTime($_REQUEST['greaterThan']);
+            $greaterThan_value = $date->format('d/m/Y');
+        } 
+
+        if (isset($_REQUEST['lessThan'])) {
+            $date = new DateTime($_REQUEST['lessThan']);
+            $lessThan_value = $date->format('d/m/Y');
+        } 
+
+        require $this->load_template('partials', '/user/propeller-account-orders-table-search.php');
     }
 
     public function orders_table_list($orders, $data, $obj)
@@ -399,25 +419,24 @@ class OrderController extends BaseController
 
     public function orders($is_ajax = false)
     {
-        $_REQUEST = PropellerUtils::sanitize($_REQUEST);
+        $data = PropellerUtils::sanitize($_REQUEST);
 
         $order_args = [
             'status' => [
                 OrderStatus::ORDER_STATUS_NEW,
                 OrderStatus::ORDER_STATUS_CONFIRMED,
-                OrderStatus::ORDER_STATUS_VALIDATED,
-                OrderStatus::ORDER_STATUS_ARCHIVED
+                OrderStatus::ORDER_STATUS_VALIDATED
             ]
         ];
 
-        $order_args['offset'] = (isset($_REQUEST['offset']) ? (int) $_REQUEST['offset'] : 12);
+        $order_args['offset'] = (isset($data['offset']) ? (int) $data['offset'] : 12);
 
-        $order_args['page'] = (isset($_REQUEST['ppage']) ? (int) $_REQUEST['ppage'] : (isset($_REQUEST['page']) ? (int) $_REQUEST['page'] : 1));
+        $order_args['page'] = (isset($data['ppage']) ? (int) $data['ppage'] : (isset($data['page']) ? (int) $data['page'] : 1));
 
         $order_args['channelIds'] = [PROPELLER_SITE_ID];
         // Handle sorting parameters
-        $sort_field = isset($_REQUEST['sort_field']) ? $_REQUEST['sort_field'] : 'date';
-        $sort_order = isset($_REQUEST['sort_order']) ? $_REQUEST['sort_order'] : 'DESC';
+        $sort_field = isset($data['sort_field']) ? $data['sort_field'] : 'date';
+        $sort_order = isset($data['sort_order']) ? $data['sort_order'] : 'DESC';
 
         // Validate sort field - map user-friendly names to GraphQL field names (use raw strings like ProductController)
         $field_mapping = [
@@ -440,6 +459,28 @@ class OrderController extends BaseController
         $order_args['sortInputs'] = [
             'field' => $sort_field,
             'order' => $sort_order
+        ];
+
+        if (isset($data['term']) && !empty($data['term'])) {
+            $order_args['term'] = strval($data['term']);
+        }
+
+        if ((isset($data['greaterThan']) && !empty($data['greaterThan'])) || (isset($data['lessThan']) && !empty($data['lessThan']))) {
+            $order_args['createdAt'] = [];
+            
+            if (isset($data['greaterThan']) && !empty($data['greaterThan']))
+                $order_args['createdAt']['greaterThan'] = $data['greaterThan'];
+
+            if (isset($data['lessThan']) && !empty($data['lessThan']))
+                $order_args['createdAt']['lessThan'] = $data['lessThan'];
+        }
+
+        $order_args['termFields'] = [
+            'ID',
+            'REFERENCE',
+            'REMARKS',
+            'ITEM_NAME',
+            'ITEM_SKU'
         ];
 
         // Store current sorting for template use
@@ -590,38 +631,83 @@ class OrderController extends BaseController
         }
     }
 
-    public function get_order_pdf_url($data)
+    /**
+     * Fetch the order confirmation PDF and stage it under uploads/invoices/.
+     *
+     * Shared by the AJAX button and the /order_pdf/ URL, which were duplicating this
+     * with the same defects: nothing checked what the API actually returned, and
+     * success was reported regardless. When orderGetPDF failed - which it does for
+     * some orders even though the emailed copy renders - fileName was null, an empty
+     * file was written and the browser was sent to a URL that opens as a broken
+     * document. Report the failure instead, and log what the API said.
+     *
+     * @param mixed $order_id
+     *
+     * @return stdClass {success, pdf_url, filename, message}
+     */
+    private function prepare_order_pdf($order_id)
     {
         $response = new stdClass();
         $response->success = false;
+        $response->message = __('Unable to download order confirmation PDF', 'propeller-ecommerce-v2');
 
-        $order_id = $data['order_id'];
+        if (!is_numeric($order_id))
+            return $response;
 
-        if (is_numeric($order_id)) {
-            $user_gql = $this->model->get_pdf_order_user_id(['orderId' => (int) $order_id]);
+        $user_gql = $this->model->get_pdf_order_user_id(['orderId' => (int) $order_id]);
 
-            $user_id = $this->query($user_gql, 'order')->userId;
+        $order = $this->query($user_gql, 'order');
+        $user = SessionController::get(PROPELLER_USER_DATA);
 
-            if (SessionController::get(PROPELLER_USER_DATA)->userId == $user_id) {
-                $pdf_data = $this->get_pdf((int) $order_id);
+        // query() can return an error array or an exception string, so check the shape
+        // before reading userId. Both sides must also be present: comparing two nulls
+        // with == would let a failed lookup through as an authorised one.
+        if (!is_object($order) || !isset($order->userId) || !is_object($user) || !isset($user->userId))
+            return $response;
 
-                if (!PropellerHelper::wp_filesys()->is_dir(PropellerHelper::get_uploads_dir() . '/invoices/'))
-                    PropellerHelper::wp_filesys()->mkdir(PropellerHelper::get_uploads_dir() . '/invoices/');
+        if ($user->userId != $order->userId)
+            return $response;
 
-                // PropellerHelper::download_pdf($pdf_data->fileName, PropellerHelper::get_uploads_dir() . '/invoices/' . $pdf_data->fileName, base64_decode($pdf_data->base64));
-                $response->pdf_url = PropellerHelper::get_pdf_url(
-                    $pdf_data->fileName,
-                    PropellerHelper::get_uploads_dir() . '/invoices/' . $pdf_data->fileName,
-                    PropellerHelper::get_uploads_url() . '/invoices/',
-                    base64_decode($pdf_data->base64)
-                );
+        $pdf_data = $this->get_pdf((int) $order_id);
 
-                $response->filename = $pdf_data->fileName;
-                $response->success = true;
-            }
+        if (!is_object($pdf_data) || empty($pdf_data->fileName) || empty($pdf_data->base64)) {
+            propel_log('orderGetPDF returned no document for order ' . (int) $order_id . ': ' . wp_json_encode($pdf_data));
+
+            return $response;
         }
 
+        $filesys = PropellerHelper::wp_filesys();
+
+        if (!$filesys) {
+            propel_log('Order PDF: WP_Filesystem unavailable, cannot stage order ' . (int) $order_id);
+
+            return $response;
+        }
+
+        // fileName comes from the API and is concatenated into a path.
+        $filename = sanitize_file_name(basename($pdf_data->fileName));
+        $invoices_dir = PropellerHelper::get_uploads_dir() . '/invoices/';
+
+        if (!$filesys->is_dir($invoices_dir))
+            $filesys->mkdir($invoices_dir);
+
+        $response->pdf_url = PropellerHelper::get_pdf_url(
+            $filename,
+            $invoices_dir . $filename,
+            PropellerHelper::get_uploads_url() . '/invoices/',
+            base64_decode($pdf_data->base64)
+        );
+
+        $response->filename = $filename;
+        $response->success = true;
+        $response->message = '';
+
         return $response;
+    }
+
+    public function get_order_pdf_url($data)
+    {
+        return $this->prepare_order_pdf(isset($data['order_id']) ? $data['order_id'] : null);
     }
 
     public function delete_order_pdf($data)
@@ -641,37 +727,22 @@ class OrderController extends BaseController
 
     public function download_order_pdf()
     {
-        if (strpos($_SERVER['REQUEST_URI'], 'order_pdf') !== false) {
-            $download_chunks = explode('/', $_SERVER['REQUEST_URI']);
+        $request_uri = sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'] ?? ''));
 
-            $order_id = $download_chunks[count($download_chunks) - 2];
+        if (strpos($request_uri, 'order_pdf') === false)
+            return;
 
-            if (is_numeric($order_id)) {
-                $user_gql = $this->model->get_pdf_order_user_id(['orderId' => (int) $order_id]);
+        $download_chunks = explode('/', $request_uri);
 
-                $user_id = $this->query($user_gql, 'order')->userId;
+        $order_id = $download_chunks[count($download_chunks) - 2] ?? null;
 
-                if (SessionController::get(PROPELLER_USER_DATA)->userId == $user_id) {
-                    $pdf_data = $this->get_pdf((int) $order_id);
+        $pdf = $this->prepare_order_pdf($order_id);
 
-                    // Create invoices directory if it doesn't exist
-                    if (!PropellerHelper::wp_filesys()->is_dir(PropellerHelper::get_uploads_dir() . '/invoices/'))
-                        PropellerHelper::wp_filesys()->mkdir(PropellerHelper::get_uploads_dir() . '/invoices/');
+        if (!$pdf->success)
+            return;
 
-                    // Use get_pdf_url to save the file and get the URL
-                    $pdf_url = PropellerHelper::get_pdf_url(
-                        $pdf_data->fileName,
-                        PropellerHelper::get_uploads_dir() . '/invoices/' . $pdf_data->fileName,
-                        PropellerHelper::get_uploads_url() . '/invoices/',
-                        base64_decode($pdf_data->base64)
-                    );
-
-                    // Redirect to the generated URL
-                    wp_safe_redirect($pdf_url);
-                    wp_die();
-                }
-            }
-        }
+        wp_safe_redirect($pdf->pdf_url);
+        wp_die();
     }
 
     public function get_orders($args = [])
@@ -689,6 +760,9 @@ class OrderController extends BaseController
         }
 
         $gql = $this->model->get_orders($args);
+
+        // var_dump($gql->query);
+        // dump(json_encode($gql->variables));
 
         $ordersData = $this->query($gql, $type);
 
@@ -792,15 +866,6 @@ class OrderController extends BaseController
         return $this->query($gql, $type);
     }
 
-    public function order_cofirm_email($order_id)
-    {
-        $type = 'orderSendConfirmationEmail';
-
-        $gql = $this->model->order_cofirm_email(['orderId' =>  $order_id]);
-
-        return $this->query($gql, $type);
-    }
-
     public function change_status($data, $return_response = false, $is_quote_request = false)
     {
         $type = 'orderSetStatus';
@@ -808,7 +873,6 @@ class OrderController extends BaseController
         $params = [
             'orderId' => $data['order_id'],
             'status' => $data['status'],
-            'addPDFAttachment' => isset($data['add_pdf']) ? boolval($data['add_pdf']) : true,
             // 'sendOrderConfirmationEmail' => isset($data['send_email']) ? $data['send_email'] : true,
             'deleteCart' => isset($data['delete_cart']) ? boolval($data['delete_cart']) : true
         ];
@@ -832,10 +896,15 @@ class OrderController extends BaseController
 
         $orderData = $this->query($gql, $type);
 
-        if (isset($data['send_email']) && boolval($data['send_email']) && is_object($orderData))
+        // Initialised unconditionally: $response->order_confirm_sent is assigned
+        // further down whether or not the email branch runs.
+        $send_order_confirm = null;
+
+        if (isset($data['send_email']) && boolval($data['send_email']) && is_object($orderData)) {
             $send_order_confirm = !$is_quote_request
                 ? $this->send_order_confirm(['orderId' => $data['order_id'], 'language' => PROPELLER_LANG, 'channelId' => PROPELLER_SITE_ID])
                 : $this->send_request_confirm(['orderId' => $data['order_id'], 'language' => PROPELLER_LANG, 'channelId' => PROPELLER_SITE_ID]);
+        }
 
         if ($return_response)
             return $orderData;
@@ -864,9 +933,17 @@ class OrderController extends BaseController
 
             $response->postprocess = $postprocess;
         } else {
-            $response->status = true;
+            // query() hands back an array of GraphQL errors or a string exception
+            // message, never an object, when the call fails. Log the detail: the
+            // shopper only ever sees the generic message, and without this the
+            // cause (a 403 from the order API key, say) is invisible.
+            propel_log('orderSetStatus failed for order ' . ($data['order_id'] ?? '?') . ': '
+                . (is_string($orderData) ? $orderData : wp_json_encode($orderData)));
+
+            $response->status = false;
             $response->message = __('We were unable to process this request, please try again', 'propeller-ecommerce-v2');
             $postprocess->status = false;
+            $postprocess->error = true;
             $postprocess->message = __('We were unable to process this request, please try again', 'propeller-ecommerce-v2');
 
             $response->postprocess = $postprocess;
@@ -1045,7 +1122,7 @@ class OrderController extends BaseController
         if (is_object($shipmentData)) {
             $response->success = true;
 
-            $response->status = $shipmentData->status;
+            $response->status = ShipmentStatus::label($shipmentData->status);
             ob_start();
 
             apply_filters('propel_order_details_shipment', $shipmentData, $this);

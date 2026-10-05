@@ -17,7 +17,7 @@ if ($current_page == $total_pages)
     $next_disabled = 'disabled';
     
 if ($total_pages > 1) { ?>
-    <nav class="propeller-account-pagination" data-action="get_favorite_list_page" data-list-id="<?php echo esc_attr($list_id); ?>" data-min="1" data-max="<?php echo esc_attr($total_pages); ?>" data-current="<?php echo esc_attr($current_page); ?>">
+    <nav class="propeller-account-pagination" data-action="propel_get_favorite_list_page" data-list-id="<?php echo esc_attr($list_id); ?>" data-min="1" data-max="<?php echo esc_attr($total_pages); ?>" data-current="<?php echo esc_attr($current_page); ?>">
         <div class="row">
             <div class="col-12 d-flex align-items-center justify-content-center">
                 <a class="previous page-item <?php echo esc_attr($prev_disabled); ?>" data-page="<?php echo esc_attr($prev); ?>" <?php echo esc_attr($prev_disabled); ?>>

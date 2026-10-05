@@ -49,7 +49,7 @@ use Propeller\Includes\Enum\UserTypes;
                 </div>
                 <div class="modal-body propel-modal-body">
                     <form name="add-contact" id="pac-add-contact" class="form-handler register-form checkout-form form-add-contact validate" method="post">
-                        <input type="hidden" name="action" value="add_contact_to_company">
+                        <input type="hidden" name="action" value="propel_add_contact_to_company">
                         <input type="hidden" name="user_type" value="<?php echo esc_attr(UserTypes::CONTACT); ?>">
                         <input type="hidden" name="parentId" data-type="<?php echo esc_attr(UserTypes::CONTACT); ?>" value="<?php echo esc_attr(SessionController::get(PROPELLER_CONTACT_COMPANY_ID)); ?>">
 

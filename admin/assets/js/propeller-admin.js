@@ -416,7 +416,7 @@ window.Propeller || (window.Propeller = {});
                 url: propeller_admin_ajax.ajaxurl,
                 method: 'POST',
                 data: {
-                    action: 'scan_translations',
+                    action: 'propel_scan_translations',
                     nonce: propeller_admin_ajax.nonce
                 },
                 loading: $(this),
@@ -441,7 +441,7 @@ window.Propeller || (window.Propeller = {});
             // Get data from button attributes instead of form
             var button_data = {
                 page: 'propeller-translations',
-                action: 'generate_translations',
+                action: 'propel_generate_translations',
                 po_file: $(this).data('po-file'),
                 generate_translations: true,
                 nonce: propeller_admin_ajax.nonce
@@ -471,7 +471,7 @@ window.Propeller || (window.Propeller = {});
             event.preventDefault();
 
             var form_data = $(this).serializeObject();
-            form_data.action = 'restore_translations';
+            form_data.action = 'propel_restore_translations';
             form_data.nonce = propeller_admin_ajax.nonce;
 
             Propeller.Ajax.call({
@@ -498,7 +498,7 @@ window.Propeller || (window.Propeller = {});
                 url: propeller_admin_ajax.ajaxurl,
                 method: 'POST',
                 data: {
-                    action: 'load_translations_backups',
+                    action: 'propel_load_translations_backups',
                     nonce: propeller_admin_ajax.nonce
                 },
                 loading: $('#backup_date'),

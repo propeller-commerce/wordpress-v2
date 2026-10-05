@@ -60,7 +60,7 @@ $user_prices = SessionController::get(PROPELLER_SPECIFIC_PRICES);
                         <div class="delete-basket-item d-flex d-md-none">
                             <form name="delete-product" method="post" class="delete-basket-item-form">
                                 <input type="hidden" name="item_id" value="<?php echo esc_attr($item->id); ?>">
-                                <input type="hidden" name="action" value="cart_delete_item">
+                                <input type="hidden" name="action" value="propel_cart_delete_item">
                                 <div class="input-group">
                                     <button class="btn-delete d-flex align-items-start justify-content-end">
                                         <svg class="icon icon-delete" aria-hidden="true">
@@ -81,7 +81,7 @@ $user_prices = SessionController::get(PROPELLER_SPECIFIC_PRICES);
                         <?php echo esc_html(__('SKU', 'propeller-ecommerce-v2')); ?>: <?php echo esc_html($item->product->sku); ?>
                     </div>
 
-                    <?php echo esc_html(wp_kses_post(apply_filters('propel_product_surcharges', $item))); ?>
+                    <?php echo esc_html(wp_kses_post(apply_filters('propel_product_surcharges', $item) ?? '')); ?>
 
                     <?php
                     $show_stock = false;
@@ -124,7 +124,7 @@ $user_prices = SessionController::get(PROPELLER_SPECIFIC_PRICES);
                     <?php } ?>
         </div>
         <form name="add-product" method="post" class="offset-2 offset-md-0 update-basket-item-form col-3 col-md-4 col-lg-3">
-            <input type="hidden" name="action" value="cart_update_item">
+            <input type="hidden" name="action" value="propel_cart_update_item">
             <input type="hidden" name="item_id" value="<?php echo esc_attr($item->id); ?>">
             <div class="row g-0">
                 <!-- <div class="d-none d-md-block col-md-5 col-lg-5 product-reference">
@@ -199,7 +199,7 @@ $user_prices = SessionController::get(PROPELLER_SPECIFIC_PRICES);
                 <div class="add-to-basket d-none d-md-flex">
                     <form name="delete-product" action="#" method="post" class="delete-basket-item-form">
                         <input type="hidden" name="item_id" value="<?php echo esc_attr($item->id); ?>">
-                        <input type="hidden" name="action" value="cart_delete_item">
+                        <input type="hidden" name="action" value="propel_cart_delete_item">
                         <div class="input-group">
                             <button class="btn-delete">
                                 <svg class="icon icon-delete" aria-hidden="true">

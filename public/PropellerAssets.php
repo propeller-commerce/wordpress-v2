@@ -70,11 +70,16 @@ class PropellerAssets
 	{
 
 		switch ($this->mode) {
-			case self::MODE_STANDARD:
-				$this->handle_mode_standard();
-				break;
 			case self::MODE_GLOBAL_COMBINED:
 				$this->handle_mode_global_combined();
+				break;
+			case self::MODE_STANDARD:
+			default:
+				// PROPELLER_ASSETS_TYPE is defined from the propel_settings row and
+				// falls back to 0 when the column is absent (see Propeller::register_settings),
+				// which matches neither mode. Without this default a fresh install
+				// enqueues no plugin CSS or JS at all.
+				$this->handle_mode_standard();
 				break;
 		}
 	}
@@ -165,7 +170,7 @@ class PropellerAssets
 			}
 		}
 
-		add_action('wp_enqueue_scripts', function () {
+		add_action('wp_enqueue_scripts', function () use ($js_path, $css_path) {
 			// handle cdn assets
 			foreach ($this->assets as $type => $list) {
 				foreach ($list as $handle => $asset) {
@@ -177,11 +182,14 @@ class PropellerAssets
 					}
 				}
 			}
+			// Version by the bundle's own mtime. PROPELLER_VERSION is hardcoded and
+			// never bumped, and passing null for the stylesheet made WordPress emit
+			// no ?ver= at all - either way a rebuilt bundle never reached browsers.
 			wp_enqueue_script('propeller_js', $this->get_assets_url('js') . 'propel.min.js', array(
 				'jquery',
 				'wp-i18n'
-			), PROPELLER_VERSION, true);
-			wp_enqueue_style('propeller_css', $this->get_assets_url('css') . 'propel.min.css', array(), null, 'all');
+			), $this->asset_version($js_path), true);
+			wp_enqueue_style('propeller_css', $this->get_assets_url('css') . 'propel.min.css', array(), $this->asset_version($css_path), 'all');
 		});
 	}
 
@@ -286,9 +294,8 @@ class PropellerAssets
 	public function std_enqueue_init()
 	{
 		$dir = $this->get_assets_dir('js', false);
-		echo "<script>";
-		include $dir . 'src/init.js';
-		echo "</script>";
+		$js_content = file_get_contents( $dir . 'src/init.js' );
+		wp_print_inline_script_tag( $js_content );
 	}
 
 	/**
@@ -306,6 +313,28 @@ class PropellerAssets
 				}
 			}
 		}
+	}
+
+	/**
+	 * Cache-busting version for a local asset.
+	 *
+	 * Falls back to the plugin version when the file cannot be stat'd, so a bad
+	 * path never emits a warning or drops the version string entirely.
+	 *
+	 * @param string $file_path
+	 *
+	 * @return string|int
+	 */
+	private function asset_version($file_path)
+	{
+		if (! empty($file_path) && file_exists($file_path)) {
+			$mtime = filemtime($file_path);
+
+			if ($mtime)
+				return $mtime;
+		}
+
+		return defined('PROPELLER_VERSION') ? PROPELLER_VERSION : false;
 	}
 
 	/**
@@ -327,7 +356,10 @@ class PropellerAssets
 			} else {
 				$paths     = $this->get_asset_src('js', $asset['js']['src'], $external);
 				$deps      = isset($asset['js']['deps']) ? $asset['js']['deps'] : [];
-				$version   = null; // isset( $asset['js']['version'] ) ? $asset['js']['version'] : ( defined( 'WP_DEBUG' ) && WP_DEBUG ? filemtime( $paths['file_path'] ) : false );
+				// Version by file mtime so a deployed JS change actually reaches
+				// browsers. Without this the scripts are served with no ?ver= at all
+				// and clients keep running a cached copy indefinitely.
+				$version   = isset($asset['js']['version']) ? $asset['js']['version'] : $this->asset_version($paths['file_path']);
 				$in_footer = isset($asset['js']['in_footer']) ? $asset['js']['in_footer'] : true;
 				wp_register_script($handle, $paths['file_url'], $deps, $version, $in_footer);
 			}
@@ -341,7 +373,7 @@ class PropellerAssets
 			} else {
 				$paths   = $this->get_asset_src('css', $asset['css']['src'], $external);
 				$deps    = isset($asset['css']['deps']) ? $asset['css']['deps'] : [];
-				$version = isset($asset['css']['version']) ? $asset['css']['version'] : (defined('WP_DEBUG') && WP_DEBUG ? filemtime($paths['file_path']) : false);
+				$version = isset($asset['css']['version']) ? $asset['css']['version'] : $this->asset_version($paths['file_path']);
 				$media   = isset($asset['css']['media']) ? $asset['css']['media'] : 'all';
 				wp_register_style($handle, $paths['file_url'], $deps, $version, $media);
 			}
@@ -593,7 +625,8 @@ class PropellerAssets
 						'src'  => 'src/account-paginator.js',
 						'deps' => [
 							'propeller-global',
-							'propeller-ajax'
+							'propeller-ajax',
+							'propeller-calendar-library'
 						],
 					]
 				],
@@ -630,6 +663,14 @@ class PropellerAssets
 				'propeller-bulk-prices'       => [
 					'js' => [
 						'src'  => 'src/bulk-prices.js',
+						'deps' => [
+							'propeller-global'
+						],
+					]
+				],
+				'propeller-bulk-cost-prices'  => [
+					'js' => [
+						'src'  => 'src/bulk-cost-prices.js',
 						'deps' => [
 							'propeller-global'
 						],
@@ -797,6 +838,7 @@ class PropellerAssets
 						'deps' => [
 							'propeller-global',
 							'propeller-toast',
+							'propeller-popper',
 							'propeller-bootstrap',
 							'wp-i18n',
 						]

@@ -6,7 +6,8 @@ use Propeller\PropellerHelper;
 <div class="order-cluster-items">
     <div class="row g-0">
         <div class="col-10 col-md-4 col-lg-5 pe-5 product-description offset-2 offset-lg-1">
-            <?php echo esc_html($item->product->get_name()); ?>
+            <?php // Hidden product: the line still has its own name. ?>
+            <?php echo esc_html(is_null($item->product) ? $item->name : $item->product->get_name()); ?>
         </div>
         <div class="offset-2 offset-md-0 col-2 col-md-2 order-3">
             <div class="d-block d-md-none label-title"><?php echo esc_html(__('Quantity', 'propeller-ecommerce-v2')); ?></div>
@@ -17,12 +18,12 @@ use Propeller\PropellerHelper;
             <?php if ($item->discount > 0) { ?>
                 <span class="discount">
                     <?php echo esc_html(PropellerHelper::currency()); ?>&nbsp;<?php echo esc_html(PropellerHelper::formatPrice($item->discount * $item->quantity)); ?>
-                    <?php echo esc_html($item->product->price->gross > 0 ? '(' . PropellerHelper::percentage_from_price($item->discount, $item->product->price->gross) . '%)' : ''); ?>
+                    <?php echo $item->originalPrice > 0 ? esc_html('(' . PropellerHelper::percentage_from_price($item->price, $item->originalPrice) . '%)') : ''; ?>
                 </span>
             <?php } else if ($item->price < $item->originalPrice) { ?>
                 <span class="discount">
                     <?php echo esc_html(PropellerHelper::currency()); ?>&nbsp;<?php echo esc_html(PropellerHelper::formatPrice($item->originalPrice - $item->price)); ?>
-                    <?php echo esc_html('(' . PropellerHelper::percentage_from_price($item->price, $item->originalPrice) . '%)'); ?>
+                    <?php echo $item->originalPrice > 0 ? esc_html('(' . PropellerHelper::percentage_from_price($item->price, $item->originalPrice) . '%)') : ''; ?>
                 </span>
             <?php } ?>
         </div>

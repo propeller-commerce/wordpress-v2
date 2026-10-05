@@ -3,10 +3,9 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 use Propeller\PropellerHelper;
 ?>
 <form name="checkout-paymethod" class="form-handler checkout-form validate" method="post">
-    <input type="hidden" name="action" value="cart_step_3" />
+    <input type="hidden" name="action" value="propel_cart_step_3" />
     <input type="hidden" name="step" value="<?php echo esc_attr($slug); ?>" />
     <input type="hidden" name="next_step" value="summary" />
-    <input type="hidden" name="icp" value="N" />
 
     <fieldset>
         <div class="row form-group">
@@ -14,7 +13,7 @@ use Propeller\PropellerHelper;
                 <?php
                 $paymethods = $obj->get_paymethods();
 
-                echo wp_kses_post(apply_filters('propel_checkout_paymethods', $paymethods, $cart, $obj));
+                echo wp_kses_post(apply_filters('propel_checkout_paymethods', $paymethods, $cart, $obj) ?? '');
                 ?>
 
             </div>

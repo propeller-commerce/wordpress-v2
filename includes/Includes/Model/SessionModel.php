@@ -11,12 +11,11 @@ class SessionModel {
         
     }
 
-    public function start_session($site_id) {
+    public function start_session() {
+        // siteId is deprecated and ignored by the API.
         $gql = '
-            mutation WPSessionStartMutation(
-                $site_id: Int
-            ){
-                startSession(siteId: $site_id) {
+            mutation WPSessionStartMutation {
+                startSession {
                     session {
                         ... WPSessionFragment
                     }
@@ -31,9 +30,7 @@ class SessionModel {
 
         $return = new stdClass();
         $return->query = implode("\n\n", $queries);
-        $return->variables = [
-            'site_id' => $site_id
-        ];
+        $return->variables = [];
 
         return $return;
     }

@@ -5,7 +5,7 @@ use Propeller\Includes\Controller\UserController;
 use Propeller\Includes\Enum\AddressTypeCart;
 
 $rand = wp_rand(1, 10000);
-$selected = !isset($invoice_address->country) || empty($invoice_address->country) ? 'NL' : $invoice_address->country;
+$selected = !isset($invoice_address->country) || empty($invoice_address->country) ? propel_get_home_country() : $invoice_address->country;
 ?>
 <svg style="display:none">
     <symbol viewBox="0 0 14 14" id="shape-header-close">
@@ -47,7 +47,7 @@ $selected = !isset($invoice_address->country) || empty($invoice_address->country
                 <form name="add-delivery-address-form" id="edit_address<?php echo esc_attr($invoice_address->id); ?>" class="form-horizontal validate form-handler modal-edit-form dropshipment-form" method="post">
                     <input type="hidden" name="type" value="<?php echo esc_attr(AddressTypeCart::INVOICE); ?>">
                     <input type="hidden" name="id" value="<?php echo esc_attr($invoice_address->id); ?>">
-                    <input type="hidden" name="action" value="cart_update_address">
+                    <input type="hidden" name="action" value="propel_cart_update_address">
                     <input type="hidden" name="isDefault" value="<?php echo esc_attr(isset($invoice_address->isDefault) ? $invoice_address->isDefault : 'N'); ?>">
 
                     <?php if (UserController::is_propeller_logged_in()) { ?>

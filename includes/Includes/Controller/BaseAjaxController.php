@@ -106,7 +106,7 @@ class BaseAjaxController {
 	 * @return false|int
 	 */
 	protected function validate_form_request( $nonce_data_key, $nonce_action_key = PROPELLER_NONCE_KEY_FRONTEND ) {
-		$nonce = isset( $_REQUEST[ $nonce_data_key ] ) ? sanitize_text_field($_REQUEST[ $nonce_data_key ]) : false;
+		$nonce = isset( $_REQUEST[ $nonce_data_key ] ) ? sanitize_text_field( wp_unslash( $_REQUEST[ $nonce_data_key ] ) ) : false;
 
 		if ( false === $nonce ) {
 			return false;
@@ -127,7 +127,7 @@ class BaseAjaxController {
 		}
 
 		$response = file_get_contents(
-            "$this->reCaptcha_url?secret=" . PROPELLER_RECAPTCHA_SECRET . "&response=" . $data['rc_token'] . "&remoteip=" . $_SERVER['REMOTE_ADDR']
+            "$this->reCaptcha_url?secret=" . PROPELLER_RECAPTCHA_SECRET . "&response=" . $data['rc_token'] . "&remoteip=" . sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'] ?? ''))
         );
 
         // use json_decode to extract json response

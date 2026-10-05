@@ -45,7 +45,7 @@
                             method: 'POST',
                             loading: $('form[name="search"]').find('.btn-search'),
                             data: {
-                                action: 'global_search',
+                                action: 'propel_global_search',
                                 term: query,
                                 offset: Propeller.Global.maxSuggestions
                             },
@@ -53,6 +53,8 @@
                         }).then(function (response) {
                             if (response.hasOwnProperty('items')) {
                                 for (let i in response.items) {
+                                    if (!response.items[i].name?.[0] || !response.items[i].slug?.[0])
+                                        continue;
                                     data.push({
                                         name: response.items[i].name[0].value,
                                         slug: response.items[i].slug[0].value,

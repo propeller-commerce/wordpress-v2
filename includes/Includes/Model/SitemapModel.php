@@ -55,14 +55,15 @@ class SitemapModel extends BaseModel {
         return $return;
     }
 
-    public function get_products($language, $offset = 12, $page = 1) {
+    public function get_products($language, $base_category_id, $offset = 12, $page = 1) {
         $gql = '
             query WPSitemapProductsQuery(
                 $page: Int! = 1
                 $offset: Int! = 12
                 $language: String
+                $base_category_id: Int
             ){
-                products (input: { offset: $offset page: $page language: $language }) {
+                products (input: { offset: $offset page: $page language: $language categoryId: $base_category_id }) {
                     itemsFound
                     offset
                     page
@@ -70,7 +71,7 @@ class SitemapModel extends BaseModel {
                     start
                     end
                     items {
-                        class
+                        class: type
                         hidden
                         slug: slugs(language: $language) {
                             value
@@ -95,9 +96,10 @@ class SitemapModel extends BaseModel {
         $return->variables = [
             'offset' => $offset,
             'page' => $page,
-            'language' => $language
+            'language' => $language,
+            'base_category_id' => $base_category_id
         ];
-        
+
         return $return;
     }
 }

@@ -38,14 +38,8 @@ $countries = propel_get_countries();
             </div>
             <div class="modal-body propel-modal-body" id="propel_modal_edit_body_<?php echo esc_attr($rand); ?>">
                 <form name="add-delivery-address-form" id="add_delivery_address<?php echo esc_attr($rand); ?>" class="form-horizontal validate form-handler modal-edit-form dropshipment-form" method="post">
-                    <?php
-                    if ($this->cart->deliveryAddress->country != 'NL')
-                        echo '<input type="hidden" name="icp" value="Y">';
-                    else
-                        echo '<input type="hidden" name="icp" value="N">';
-                    ?>
                     <input type="hidden" name="type" value="<?php echo esc_attr(AddressTypeCart::DELIVERY); ?>">
-                    <input type="hidden" name="action" value="cart_update_address">
+                    <input type="hidden" name="action" value="propel_cart_update_address">
                     <input type="hidden" name="subaction" value="cart_update_delivery_address">
 
                     <fieldset class="personal">
@@ -141,7 +135,7 @@ $countries = propel_get_countries();
                                         <label class="form-label" for="country_<?php echo esc_attr($rand); ?>"><?php echo esc_html(__('Country', 'propeller-ecommerce-v2')); ?>*</label>
 
                                         <?php
-                                        $selected = 'NL';
+                                        $selected = propel_get_home_country();
                                         ?>
 
                                         <select id="country_<?php echo esc_attr($rand); ?>" name="country" class="form-control required">

@@ -178,9 +178,12 @@ class Cluster extends BaseObject
             $config->setting_name = $setting->name;
             $config->type = $setting->displayType;
             $config->options = [];
+            // Stays empty when no product in the cluster carries this attribute -
+            // get_non_empty_attrs() drops it upstream. The dropdown renders blank.
+            $config->name = '';
 
             foreach ($this->get_products() as $product) {
-                if (!isset($config->name)) {
+                if ('' === $config->name) {
                     $attr = $product->get_attr_by_name($setting->name);
 
                     if ($attr)
@@ -531,7 +534,7 @@ class Cluster extends BaseObject
                     $price_excl_vat += $selected_product->price->gross;
                 }
             } else {
-                if ($option->required) {
+                if ($option->required && isset($option->defaultProduct)) {
                     // Required option with no user selection - use default
                     $default_option_product = $option->defaultProduct->productId;
 

@@ -1,6 +1,5 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
-use Propeller\Includes\Enum\PdpNewWindow;
 
 if ($obj->parts->itemsFound > 0 || wp_doing_ajax()) { ?>
     <div class="row align-items-center catalog-result-options">
@@ -102,13 +101,6 @@ if ($obj->parts->itemsFound > 0 || wp_doing_ajax()) { ?>
                     <?php echo esc_html(__('parts', 'propeller-ecommerce-v2')); ?>
                 <?php } ?>
             </div>
-
-            <?php if (PROPELLER_PDP_NEW_TAB != PdpNewWindow::HIDDEN) { ?>
-                <div class="catalog-behavior mt-2">
-                    <input type="checkbox" id="pdp_new_tab" name="pdp_new_tab" value="1" <?php echo esc_html($obj->get_cookie(PROPELLER_PDP_BEHAVIOR) && $obj->get_cookie(PROPELLER_PDP_BEHAVIOR) === 'true' ? 'checked' : ''); ?> />
-                    <label for="pdp_new_tab"><?php echo esc_html(__('Open products in new tab', 'propeller-ecommerce-v2')); ?></label>
-                </div>
-            <?php } ?>
         </div>
 
         <?php require $obj->load_template('partials', '/other/propeller-offset-sort.php'); ?>

@@ -47,7 +47,7 @@ $user_prices = SessionController::get(PROPELLER_SPECIFIC_PRICES);
                 </a>
             </span>
             <div class="product-sku product-code">
-                <?php echo esc_html(__('SKU', 'propeller-ecommerce-v2')); ?>: <?php echo esc_html($cluster->sku); ?>
+                <?php echo esc_html(__('SKU', 'propeller-ecommerce-v2')); ?>: <?php echo esc_html($cluster->code); ?>
             </div>
             <div class="stock-status">
                 <?php echo esc_html(apply_filters('propel_product_stock', $cluster)); ?></div>
@@ -78,7 +78,7 @@ $user_prices = SessionController::get(PROPELLER_SPECIFIC_PRICES);
             <form name="delete-favorite" method="post" class="delete-favorite-item-form">
                 <input type="hidden" name="list_id" value="<?php echo esc_attr($obj->data->id); ?>">
                 <input type="hidden" name="cluster_id[]" value="<?php echo esc_attr($cluster->clusterId); ?>">
-                <input type="hidden" name="action" value="delete_favorite">
+                <input type="hidden" name="action" value="propel_delete_favorite">
                 <div class="input-group">
                     <button type="button" data-bs-toggle="modal" data-bs-target="#delete_favorite_<?php echo esc_attr($cluster->clusterId); ?>" class="btn-delete d-flex align-items-start align-items-md-center justify-content-end">
                         <svg fill="#000000" version="1.1" id="cross" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 490 490" xml:space="preserve">

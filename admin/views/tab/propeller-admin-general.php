@@ -46,7 +46,7 @@ use Propeller\Includes\Enum\Currency;
         <div class="col-12 col-md-10 col-lg-9">
             <form method="POST" class="propel-admin-form propeller-general-form border rounded-lg" action="#" id="propel_settings_form">
                 <input type="hidden" id="setting_id" name="setting_id" value="<?php echo isset($settings_result->id) ? esc_attr($settings_result->id) : 0; ?>">
-                <input type="hidden" name="action" value="save_propel_settings">
+                <input type="hidden" name="action" value="propel_save_settings">
 
                 <div class="form-group pb-0 pt-0">
                     <label class="font-weight-medium" for="api_url"><?php echo wp_kses_post(__('API URL', 'propeller-ecommerce-v2')); ?></label>

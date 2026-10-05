@@ -19,12 +19,12 @@
             $('#remove_favorites').off('show.bs.modal').on('show.bs.modal', this.before_bulk_delete);
             
             // Initialize pagination for favorites using event delegation
-            if ($('.propeller-account-pagination[data-action="get_favorite_list_page"]').length)
+            if ($('.propeller-account-pagination[data-action="propel_get_favorite_list_page"]').length)
                 this.init_pagination();
         },
         init_pagination: function() {
             // Use event delegation for pagination links (they get replaced on each page change)
-            $(document).off('click', '.propeller-account-pagination[data-action="get_favorite_list_page"] a.page-item').on('click', '.propeller-account-pagination[data-action="get_favorite_list_page"] a.page-item', Propeller.Favorites.do_paging);
+            $(document).off('click', '.propeller-account-pagination[data-action="propel_get_favorite_list_page"] a.page-item').on('click', '.propeller-account-pagination[data-action="propel_get_favorite_list_page"] a.page-item', Propeller.Favorites.do_paging);
         },
         do_paging: function(event) {
             event.preventDefault();
@@ -52,7 +52,7 @@
             }
 
             var data = {
-                action: 'get_favorite_list_page',
+                action: 'propel_get_favorite_list_page',
                 list_id: list_id,
                 ppage: page,
                 offset: offset
@@ -236,7 +236,7 @@
                 url: PropellerHelper.ajax_url,
                 method: 'POST',
                 data: {
-                    action: 'create_fav_list',
+                    action: 'propel_create_favorite_list',
                     listName: $('#listNameval').val()
                 },
                 // loading: el,
@@ -278,7 +278,7 @@
                 url: PropellerHelper.ajax_url,
                 method: 'POST',
                 data: {
-                    action: 'update_fav_list',
+                    action: 'propel_rename_favorite_list',
                     favListId: list_id,
                     listName: list_name
                 },
@@ -391,7 +391,7 @@
             }
         },
         update_pagination_after_delete: function(newTotal) {
-            var $pagination = $('.propeller-account-pagination[data-action="get_favorite_list_page"]');
+            var $pagination = $('.propeller-account-pagination[data-action="propel_get_favorite_list_page"]');
             if (!$pagination.length) return;
             
             var itemsPerPage = 12;
@@ -417,7 +417,7 @@
                     url: PropellerHelper.ajax_url,
                     method: 'POST',
                     data: {
-                        action: 'get_favorite_list_page',
+                        action: 'propel_get_favorite_list_page',
                         list_id: list_id,
                         ppage: newTotalPages,
                         offset: itemsPerPage
@@ -508,7 +508,7 @@
                             url: PropellerHelper.ajax_url,
                             method: 'POST',
                             data: {
-                                action: 'global_search',
+                                action: 'propel_global_search',
                                 term: query,
                                 offset: Propeller.Global.maxSuggestions
                             },
@@ -609,7 +609,7 @@
                             Propeller.Global.scrollTo('.propeller-favorites-table');
 
                             var request_data = {
-                                action: 'add_favorite',
+                                action: 'propel_add_favorite',
                                 list_id: list_id,
                                 update_list: $("#searchfavProducts").data('update_list'),
                                 class: ''
@@ -651,7 +651,7 @@
                                             $('#favorites_' + list_id).html(data.content);
                                             
                                             if (typeof data.pagination !== 'undefined') {
-                                                var $existingPagination = $('.propeller-account-pagination[data-action="get_favorite_list_page"]');
+                                                var $existingPagination = $('.propeller-account-pagination[data-action="propel_get_favorite_list_page"]');
                                                 if (data.pagination) {
                                                     if ($existingPagination.length) {
                                                         $existingPagination.replaceWith(data.pagination);

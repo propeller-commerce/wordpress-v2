@@ -115,7 +115,7 @@ $stock_show = PROPELLER_STOCK_CHECK;
                                     $minQuantity = $crossupsell->unit;
                                 ?>
                                 <input type="hidden" name="product_id" value="<?php echo esc_attr($crossupsell->productId); ?>">
-                                <input type="hidden" name="action" value="cart_add_item">
+                                <input type="hidden" name="action" value="propel_cart_add_item">
                                 <div class="input-group product-quantity">
                                     <label class="visually-hidden" for="quantity-item-<?php echo esc_html($crossupsell->productId); ?>"><?php echo esc_html(__('Quantity', 'propeller-ecommerce-v2')); ?></label>
                                     <span class="input-group-text incr-decr">
@@ -139,7 +139,8 @@ $stock_show = PROPELLER_STOCK_CHECK;
                         <?php /* } */ ?>
                     </div>
                 <?php } else { ?>
-                    <a href="#" class="btn-addtobasket d-flex justify-content-center align-items-center btn-price-request" data-id="<?php echo esc_attr($product->productId); ?>" data-code="<?php echo esc_attr($product->sku); ?>" data-name="<?php echo esc_attr($product->name[0]->value); ?>" data-quantity="<?php echo esc_attr($product->minimumQuantity); ?>" data-minquantity="<?php echo esc_attr($product->minimumQuantity); ?>" data-unit="<?php echo esc_attr($product->unit); ?>">
+                    <!-- $product is the page's product, not this card's; every other line here uses $crossupsell. -->
+                    <a href="#" class="btn-addtobasket d-flex justify-content-center align-items-center btn-price-request" data-id="<?php echo esc_attr($crossupsell->productId); ?>" data-code="<?php echo esc_attr($crossupsell->sku); ?>" data-name="<?php echo esc_attr($crossupsell->name[0]->value); ?>" data-quantity="<?php echo esc_attr($crossupsell->minimumQuantity); ?>" data-minquantity="<?php echo esc_attr($crossupsell->minimumQuantity); ?>" data-unit="<?php echo esc_attr($crossupsell->unit); ?>">
                         <?php echo esc_html(__('Request a price', 'propeller-ecommerce-v2')); ?>
                     </a>
                 <?php } ?>

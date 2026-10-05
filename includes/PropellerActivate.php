@@ -99,7 +99,6 @@ class PropellerActivate
                     lang_for_attrs TINYINT(1) DEFAULT 1,
                     lazyload_images TINYINT(1) DEFAULT 0,
                     anonymous_orders TINYINT(1) DEFAULT 0,
-                    pdp_new_window TINYINT(1) DEFAULT 0,
                     icp_country VARCHAR(10) DEFAULT 'NL',
                     onacc_payments TEXT DEFAULT NULL,
                     default_incl_vat TINYINT(1) NULL DEFAULT 0,
@@ -114,8 +113,9 @@ class PropellerActivate
                     ga4_tracking TINYINT(1) NULL DEFAULT 0, 
                     ga4_key VARCHAR(50) NULL DEFAULT NULL,
                     gtm_key VARCHAR(50) NULL DEFAULT NULL,
-                    use_cxml TINYINT(1) NULL DEFAULT 0, 
+                    use_cxml TINYINT(1) NULL DEFAULT 0,
                     cxml_contact_id TEXT NULL DEFAULT NULL,
+                    purge_logs TINYINT(1) UNSIGNED NULL DEFAULT 3,
                     UNIQUE KEY id (id)
             ) $charset_collate;";
 

@@ -256,7 +256,7 @@ class MachineModel extends BaseModel
                         value
                     }
                     product {
-                        class   
+                        class: type
                         slug: slugs (language: $machines_language) {
                             value
                             language

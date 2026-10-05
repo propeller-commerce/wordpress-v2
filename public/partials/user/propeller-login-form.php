@@ -15,7 +15,7 @@ use Propeller\Includes\Controller\UserController;
                     <a href="<?php echo esc_url($this->buildUrl('', PageController::get_slug(PageType::FORGOT_PASSWORD_PAGE))); ?>" class="btn-forgot-password"><?php echo esc_html(__('Forgot password?', 'propeller-ecommerce-v2')); ?></a>
                 </div>
                 <form name="login" class="form-handler login-form page-login-form" method="post">
-                    <input type="hidden" name="action" value="do_login">
+                    <input type="hidden" name="action" value="propel_do_login">
 
                     <?php if (SessionController::has('login_referrer')) { ?>
                         <input type="hidden" name="referrer" value="<?php echo esc_url(SessionController::get('login_referrer')); ?>">

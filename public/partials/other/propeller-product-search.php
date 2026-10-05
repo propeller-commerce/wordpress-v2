@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
 <div class="propeller-search-wrapper d-flex">
     <var id="result-container" class="result-container"></var>
     <form name="search" method="get">
-        <input type="hidden" name="action" value="search">
+        <input type="hidden" name="action" value="propel_search">
         <div class="input-group">
             <label for="term-<?php echo esc_attr($search_id); ?>" class="visually-hidden"><?php echo esc_html(__('Search by product', 'propeller-ecommerce-v2')); ?></label>
             <input

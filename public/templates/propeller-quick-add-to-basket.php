@@ -34,7 +34,7 @@ $default_rows_amount = 5;
                 <form method="post" enctype="multipart/form-data">
                     <input type="hidden" name="_wpnonce" value="<?php echo esc_attr(wp_create_nonce(PROPELLER_NONCE_KEY_FRONTEND)); ?>">
                     <input type="hidden" id="upload-file">
-                    <input type="hidden" name="action" value="upload_excel_file">
+                    <input type="hidden" name="action" value="upload_excel_file"><!-- NOTE: upload_excel_file is NOT registered as wp_ajax_ — handled via direct $_POST check in parse_excel() -->
                     <div class="row g-3">
                         <?php if ($error) { ?>
                             <span class="text-danger"><?php echo esc_html($error); ?></span>
@@ -215,7 +215,7 @@ $default_rows_amount = 5;
             <div class="row">
                 <div class="col-sm-6 ms-auto me-md-5 d-flex justify-content-end">
                     <form name="add-to-basket" id="replenish_form" class="replenish-form" method="post">
-                        <input type="hidden" name="action" value="do_replenish">
+                        <input type="hidden" name="action" value="propel_do_replenish">
                         <input type="hidden" name="items" value="">
                         <button type="submit" class="btn-quick-order">
                             <?php echo esc_html(__('Add to cart', 'propeller-ecommerce-v2')); ?>

@@ -13,7 +13,7 @@ class ProductModel extends BaseModel
 {
     public function __construct() {}
 
-    public function get_product($product_args, $images_args, $attributes_args, $language)
+    public function get_product($product_args, $images_args, $attributes_args, $language, $company_id = null, $contact_id = null, $customer_id = null)
     {
         $product_input = isset($product_args['productId']) ? "\$productId: Int" : "\$slug: String";
         $product_arguments = isset($product_args['productId']) ? "productId: \$productId" : "slug: \$slug";
@@ -30,6 +30,24 @@ class ProductModel extends BaseModel
         if (UserController::is_propeller_logged_in())
             $fav_list_input = '$fav_list_input: FavoriteListsSearchInput';
 
+        $user_id = ($contact_id ?? $customer_id) ?? null;
+
+        $variable_defs = [];
+        $product_arg_parts = [$product_arguments, 'language: $language'];
+
+        if ($company_id !== null) {
+            $variable_defs[] = '$companyId: Int';
+            $product_arg_parts[] = 'companyId: $companyId';
+        }
+
+        if ($user_id !== null) {
+            $variable_defs[] = '$userId: Int';
+            $product_arg_parts[] = 'userId: $userId';
+        }
+
+        $extra_variable_defs = count($variable_defs) ? "\n            " . implode("\n            ", $variable_defs) : '';
+        $product_arg_string = implode(', ', $product_arg_parts);
+
         $gql = "
         query WPProductQuery(
             $product_input
@@ -39,9 +57,9 @@ class ProductModel extends BaseModel
             \$img_search: MediaImageProductSearchInput
             \$img_transform: TransformationsInput!
             \$product_track_attrs_filter: AttributeResultSearchInput
-            \$price_input: PriceCalculateProductInput
+            \$price_input: PriceCalculateProductInput$extra_variable_defs
           ) {
-            product($product_arguments, language: \$language) {
+            product($product_arg_string) {
               ... WPBaseProductFragment
               crossupsellsFrom(input: \$crossUpsell) {
                 ... WPCrossUpsellsFragment
@@ -49,9 +67,9 @@ class ProductModel extends BaseModel
               crossupsellsTo(input: \$crossUpsell) {
                 ... WPCrossUpsellsFragment
               }
-            
+
               ... on Product {
-                
+
                 ...WPProductFragment
                 bundles {
                   ...WPBundlesFragment
@@ -61,7 +79,7 @@ class ProductModel extends BaseModel
                 }
               }
             }
-          } 
+          }
         ";
 
         $queries = [
@@ -85,16 +103,23 @@ class ProductModel extends BaseModel
             $gql
         ];
 
-        $variables = array_merge(
-            [
-                'language' => $language,
-                'product_track_attrs_filter' => count($product_track_attributes->variables) ? $product_track_attributes->variables : new stdClass(),
-                "crossUpsell" => [
-                    "offset" => 100,
-                    "page" => 1
-                ],
-                'price_input' => ProductModel::price_input_array($taxZone)
+        $base_variables = [
+            'language' => $language,
+            'product_track_attrs_filter' => count($product_track_attributes->variables) ? $product_track_attributes->variables : new stdClass(),
+            "crossUpsell" => [
+                "offset" => 100,
+                "page" => 1
             ],
+            'price_input' => ProductModel::price_input_array($taxZone),
+        ];
+
+        if ($company_id !== null)
+            $base_variables['companyId'] = $company_id;
+        if ($user_id !== null)
+            $base_variables['userId'] = $user_id;
+
+        $variables = array_merge(
+            $base_variables,
             $attributes_args,
             $product_fav_lists->variables,
             $images_args->variables,
@@ -154,7 +179,7 @@ class ProductModel extends BaseModel
                 cluster($cluster_arguments language: \$language) {
                     ... WPBaseClusterFragment
                     ... on Cluster {
-                        class
+                        class: type
                         clusterId
                         urlId: clusterId
                         category {
@@ -308,6 +333,41 @@ class ProductModel extends BaseModel
         return $price_input_array;
     }
 
+    /**
+     * Which pricing rule the engine applies to a product at a quantity.
+     *
+     * Uses the same identity as the core price fields, so both resolve alike.
+     */
+    public static function price_explain($product_id, $quantity = 1)
+    {
+        if (!defined('PROPELLER_DEFAULT_TAXZONE'))
+            UserController::set_default_tax_zone();
+
+        $gql = '
+            query WPPriceExplainQuery($price_explain_input: PriceCalculateInput!) {
+                priceExplain(input: $price_explain_input) {
+                    discountType
+                    list
+                    gross
+                    discount {
+                        value
+                    }
+                }
+            }
+        ';
+
+        $return = new stdClass();
+        $return->query = $gql;
+        $return->variables = [
+            'price_explain_input' => array_merge(self::price_input_array(PROPELLER_DEFAULT_TAXZONE), [
+                'productId' => (int) $product_id,
+                'quantity'  => max(1, (int) $quantity),
+            ]),
+        ];
+
+        return $return;
+    }
+
     public static function product_price_data_fragment()
     {
         $gql = '
@@ -319,8 +379,10 @@ class ProductModel extends BaseModel
                     createdAt
                     lastModifiedAt
                     quantityFrom
+                    validFrom
+                    validTo
                     value
-                } 
+                }
                 list
                 suggested
                 store
@@ -340,7 +402,7 @@ class ProductModel extends BaseModel
     {
         $gql = '
         fragment WPBaseProductFragment on Product {
-            class
+            class: type
             sku
             name: names(language: $language) {
                 value
@@ -397,7 +459,7 @@ class ProductModel extends BaseModel
     {
         $gql = '
         fragment WPBaseProductGridFragment on Product {
-            class
+            class: type
             sku
             name: names(language: $language) {
                 value
@@ -424,8 +486,8 @@ class ProductModel extends BaseModel
     {
         $gql = '
         fragment WPBaseClusterFragment on Cluster {
-            class
-            sku
+            class: type
+            code
             name: names(language: $language) {
                 value
                 language
@@ -490,6 +552,7 @@ class ProductModel extends BaseModel
                     value
                     language
                 }
+                createdAt
                 manufacturerCode
                 eanCode
                 manufacturer
@@ -628,7 +691,7 @@ class ProductModel extends BaseModel
                 }
                 categoryPath {
                     categoryId
-                    name(language: \$language) {
+                    name: names(language: \$language) {
                         value
                         language
                     }
@@ -717,10 +780,10 @@ class ProductModel extends BaseModel
                 clusterTo {
                     ...WPBaseProductGridFragment
                     ... on Cluster {
-                        class
+                        class: type
                         clusterId
                         urlId: clusterId
-                        sku
+                        code
                         $fav_list_query
                         name: names(language: \$language) {
                             value
@@ -770,7 +833,7 @@ class ProductModel extends BaseModel
                 net
                 }
                 product {
-                    class
+                    class: type
                     name: names(language: $language) {
                         value
                         language
@@ -956,7 +1019,7 @@ class ProductModel extends BaseModel
             maxPrice
             end
             items {
-                class
+                class: type
                 name: names(language: \$language) {
                     value
                     language
@@ -975,7 +1038,7 @@ class ProductModel extends BaseModel
                     ... WPGridProductFragment
                 }
                 ... on Cluster {
-                    class
+                    class: type
                     clusterId
                     urlId: clusterId
                     defaultProduct {
@@ -990,7 +1053,7 @@ class ProductModel extends BaseModel
                             productId
                         }
                         products {
-                            class
+                            class: type
                             productId
                             ... on Product {
                                 price(input: \$price_input) {
@@ -1037,7 +1100,7 @@ class ProductModel extends BaseModel
                 maxPrice
                 end
                 items {
-                    class
+                    class: type
                     name: names(language: \$language) {
                         value
                         language
@@ -1056,7 +1119,7 @@ class ProductModel extends BaseModel
                         ... WPGridProductFragment
                     }
                     ... on Cluster {
-                        class
+                        class: type
                         clusterId
                         urlId: clusterId
                         $fav_list_query
@@ -1083,6 +1146,7 @@ class ProductModel extends BaseModel
                 attributeDescription {
                     id
                     name
+                    valuesetId
                     descriptions {
                         language
                         value
@@ -1226,8 +1290,8 @@ class ProductModel extends BaseModel
                 id 
                 name
                 settings {
-                    id
-                    name
+                    id: uuid
+                    name: attributeName
                     type
                     displayType
                     priority
@@ -1315,7 +1379,7 @@ class ProductModel extends BaseModel
                     productId
                 }
                 products {
-                    class
+                    class: type
                     name: names(language: \$language) {
                         value
                         language
@@ -1360,7 +1424,7 @@ class ProductModel extends BaseModel
                 \$language: String
             ){
                 product($product_args language: \$language) {
-                    class
+                    class: type
                 }
             }
         ";
@@ -1383,7 +1447,7 @@ class ProductModel extends BaseModel
                 \$language: String
             ){
                 cluster($cluster_args language: \$language) {
-                    class
+                    class: type
                 }
             }
         ";
@@ -1395,19 +1459,35 @@ class ProductModel extends BaseModel
         return $return;
     }
 
-    public function check_product_language($slug, $product_id, $type, $language)
+    public function check_product_language($slug, $product_id, $type, $language, $company_id = null, $contact_id = null, $customer_id = null)
     {
         $check_input = $product_id ? "\$productId: Int" : "\$slug: String";
         $check_args = $product_id ? $type . "Id: \$productId" : "slug: \$slug";
 
+        $user_id = ($contact_id ?? $customer_id) ?? null;
+
+        $variable_defs = [$check_input, '$language: String'];
+        $type_arg_parts = [$check_args, 'language: $language'];
+
+        if ($company_id !== null) {
+            $variable_defs[] = '$companyId: Int';
+            $type_arg_parts[] = 'companyId: $companyId';
+        }
+
+        if ($user_id !== null) {
+            $variable_defs[] = '$userId: Int';
+            $type_arg_parts[] = 'userId: $userId';
+        }
+
+        $variable_defs_string = implode("\n                ", $variable_defs);
+        $type_arg_string = implode("\n                    ", $type_arg_parts);
+
         $gql = "
             query WPCheckProductLanguage(
-                $check_input
-                \$language: String
+                $variable_defs_string
             ){
                 $type(
-                    $check_args
-                    language: \$language
+                    $type_arg_string
                 ) {
                     slugs {
                         value
@@ -1427,6 +1507,11 @@ class ProductModel extends BaseModel
             $return->variables["productId"] = $product_id;
         else
             $return->variables["slug"] = $slug;
+
+        if ($company_id !== null)
+            $return->variables["companyId"] = $company_id;
+        if ($user_id !== null)
+            $return->variables["userId"] = $user_id;
 
         return $return;
     }
@@ -1499,7 +1584,7 @@ class ProductModel extends BaseModel
                                 ... WPProductFragment
                             }
                             ... on Cluster {
-                                class
+                                class: type
                                 clusterId
                                 urlId: clusterId
                                 defaultProduct {
@@ -1702,7 +1787,7 @@ class ProductModel extends BaseModel
                 \$products_search: CategoryProductSearchInput
                 \$base_catalog_id: Float
                 \$language: String
-                \$taxZone: String = \"NL\"
+                \$price_input: PriceCalculateProductInput
                 \$img_search: MediaImageProductSearchInput
                 \$img_transform: TransformationsInput!
             ){
@@ -1710,7 +1795,7 @@ class ProductModel extends BaseModel
                     products(input: \$products_search) {
                         itemsFound
                         items {
-                            class
+                            class: type
                             sku
                             name: names (language: \$language) {
                                 value
@@ -1737,7 +1822,7 @@ class ProductModel extends BaseModel
                                 media {
                                     ... WPProductImageFragment
                                 }
-                                price(input: { taxZone: \$taxZone }) {
+                                price(input: \$price_input) {
                                     ...WPProductPriceFragment
                                 }
                                 priceData {
@@ -1771,9 +1856,9 @@ class ProductModel extends BaseModel
         $return->variables = array_merge(
             [
                 'base_catalog_id' => $base_catalog_id,
-                'taxZone' => $taxZone,
                 'language' => $language,
-                'products_search' => $products_args
+                'products_search' => $products_args,
+                'price_input' => self::price_input_array($taxZone)
             ],
             $images_args->variables
         );

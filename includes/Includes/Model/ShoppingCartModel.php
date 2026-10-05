@@ -66,54 +66,6 @@ class ShoppingCartModel extends BaseModel
         return $return;
     }
 
-    public function set_user($cart_id, $cart_args, $images_args, $language)
-    {
-        $product_track_attributes = ProductModel::product_track_attributes();
-
-        $gql = '
-            mutation WPCartSetUserMutation(
-                $cart_id: String!
-                $cart_input: CartSetUserInput!
-                $crossupsells_input: CrossupsellSearchInput
-                $img_search: MediaImageProductSearchInput
-                $img_transform: TransformationsInput!
-                $language: String
-                $taxZone: String! = "NL"
-                $product_track_attrs_filter: AttributeResultSearchInput
-            ){
-                cartSetUser(id: $cart_id input: $cart_input) {
-                    ... WPCartDataFragment
-                }
-            }        
-        ';
-
-        $queries = [
-            self::cart_data_fragment()->query,
-            $images_args->query,
-            $gql
-        ];
-
-        $return = new stdClass();
-        $return->query = implode("\n\n", $queries);
-        $return->variables = array_merge(
-            $images_args->variables,
-            [
-                'language' => $language,
-                'taxZone' => PROPELLER_DEFAULT_TAXZONE,
-                'cart_input' => $cart_args,
-                'cart_id' => $cart_id,
-                'crossupsells_input' => [
-                    'types' => [
-                        CrossupsellTypes::ACCESSORIES
-                    ]
-                ],
-                'product_track_attrs_filter' => !empty($product_track_attributes->variables) ? $product_track_attributes->variables : (object)[]
-            ]
-        );
-
-        return $return;
-    }
-
     public function add_item($cart_id, $cart_args, $images_args, $language)
     {
         $product_track_attributes = ProductModel::product_track_attributes();
@@ -285,60 +237,6 @@ class ShoppingCartModel extends BaseModel
                 'cart_input' => $cart_args,
                 'cart_id' => $cart_id,
                 'item_id' => $item_id,
-                'crossupsells_input' => [
-                    'types' => [
-                        CrossupsellTypes::ACCESSORIES
-                    ]
-                ],
-                'product_track_attrs_filter' => !empty($product_track_attributes->variables) ? $product_track_attributes->variables : (object)[]
-            ]
-        );
-
-        return $return;
-    }
-
-    public function update_items($cart_args, $images_args, $language)
-    {
-        $product_track_attributes = ProductModel::product_track_attributes();
-
-        $gql = '
-            mutation WPCartUpdateItemsMutation(
-                $cartId: String!
-                $cartItems: [CartUpdateItemsInput!]!
-                $crossupsells_input: CrossupsellSearchInput
-                $img_search: MediaImageProductSearchInput
-                $img_transform: TransformationsInput!
-                $language: String
-                $taxZone: String! = "NL"
-                $product_track_attrs_filter: AttributeResultSearchInput
-            ){
-                cartUpdateItems(id: $cartId items: $cartItems) {
-                    cart {
-                        ... WPCartDataFragment
-                    }
-                    response {
-                        data
-                        messages
-                    }
-                }
-            }
-        ';
-
-        $queries = [
-            self::cart_data_fragment()->query,
-            $images_args->query,
-            $gql
-        ];
-
-        $return = new stdClass();
-        $return->query = implode("\n\n", $queries);
-        $return->variables = array_merge(
-            $images_args->variables,
-            [
-                'language' => $language,
-                'taxZone' => PROPELLER_DEFAULT_TAXZONE,
-                'cartId' => $cart_args['cartId'],
-                'cartItems' => $cart_args['items'],
                 'crossupsells_input' => [
                     'types' => [
                         CrossupsellTypes::ACCESSORIES
@@ -701,49 +599,25 @@ class ShoppingCartModel extends BaseModel
 
     public function process($cart_id, $cart_args, $images_args, $language)
     {
-        $product_track_attributes = ProductModel::product_track_attributes();
-
         $gql = '
             mutation WPCartProcessMutation(
                 $cart_id: String!
                 $cart_input: CartProcessInput!
-                $taxZone: String! = "NL"
-                $img_search: MediaImageProductSearchInput
-                $img_transform: TransformationsInput!
-                $language: String
-                $address_type_delivery: AddressType
-                $address_type_invoice: AddressType
-                $product_track_attrs_filter: AttributeResultSearchInput
             ){
                 cartProcess(id: $cart_id input: $cart_input) {
                     cartOrderId
-                    order {
-                        ... WPOrderDataFragment
-                    }
                 }
             }
         ';
 
-        $queries = [
-            OrderModel::order_data_fragment()->query,
-            $images_args->query,
-            $gql
-        ];
+        $queries = $gql;
 
         $return = new stdClass();
-        $return->query = implode("\n\n", $queries);
-        $return->variables = array_merge(
-            $images_args->variables,
-            [
-                'cart_id' => $cart_id,
-                'language' => $language,
-                'taxZone' => PROPELLER_DEFAULT_TAXZONE,
-                'cart_input' => $cart_args,
-                'address_type_delivery' => AddressType::DELIVERY,
-                'address_type_invoice' => AddressType::INVOICE,
-                'product_track_attrs_filter' => count($product_track_attributes->variables) ? $product_track_attributes->variables : new stdClass(),
-            ]
-        );
+        $return->query = $queries;
+        $return->variables = [
+            'cart_id' => $cart_id,
+            'cart_input' => $cart_args,
+        ];
 
         return $return;
     }
@@ -911,7 +785,7 @@ class ShoppingCartModel extends BaseModel
                     net
                 }
                 product {
-                    class
+                    class: type
                     name: names {
                         value
                         language
@@ -951,7 +825,7 @@ class ShoppingCartModel extends BaseModel
                 discount
                 discountPercentage
                 product {
-                    class
+                    class: type
                     name: names {
                         value
                         language
@@ -1008,7 +882,7 @@ class ShoppingCartModel extends BaseModel
 
         $gql = '
             fragment WPCartItemProductFragment on Product {
-                class
+                class: type
                 urlId: productId
                 name: names {
                     value
@@ -1024,7 +898,7 @@ class ShoppingCartModel extends BaseModel
                 }
                 categoryPath {
                     categoryId
-                    name(language: $language) {
+                    name: names(language: $language) {
                         value
                         language
                     }
@@ -1224,6 +1098,7 @@ class ShoppingCartModel extends BaseModel
                 externalCode
                 type
                 price
+                logo
             }
         ';
 
@@ -1287,10 +1162,10 @@ class ShoppingCartModel extends BaseModel
                             clusterTo {
                                 ...WPCartProductFragment
                                 ... on Cluster {
-                                    class
+                                    class: type
                                     clusterId
                                     urlId: clusterId
-                                    sku
+                                    code
                                     name: names(language: $language) {
                                         value
                                         language

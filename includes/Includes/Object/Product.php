@@ -179,7 +179,7 @@ class Product extends BaseObject
 
     public function get_attributes(): array
     {
-        return $this->attributes->items;
+        return $this->attributes->items ?? [];
     }
 
     public function get_name(): string
@@ -246,12 +246,12 @@ class Product extends BaseObject
 
     public function has_track_attributes(): bool
     {
-        return is_array($this->trackAttributes->items) && count($this->trackAttributes->items) > 0;
+        return isset($this->trackAttributes->items) && is_array($this->trackAttributes->items) && count($this->trackAttributes->items) > 0;
     }
 
     public function get_track_attr_by_name(string $name): ?Attribute
     {
-        if (!is_array($this->trackAttributes->items))
+        if (!isset($this->trackAttributes->items) || !is_array($this->trackAttributes->items))
             return null;
 
         $found = array_filter($this->trackAttributes->items, function ($obj) use ($name) {
@@ -266,7 +266,7 @@ class Product extends BaseObject
 
     public function get_track_attr_value(string $name): mixed
     {
-        if (!is_array($this->trackAttributes->items))
+        if (!isset($this->trackAttributes->items) || !is_array($this->trackAttributes->items))
             return null;
 
         $found = array_filter($this->trackAttributes->items, function ($obj) use ($name) {
@@ -283,7 +283,7 @@ class Product extends BaseObject
 
     public function get_attr_by_name(string $name): ?Attribute
     {
-        if (!is_array($this->attributes->items))
+        if (!isset($this->attributes->items) || !is_array($this->attributes->items))
             return null;
 
         $found = array_filter($this->attributes->items, function ($obj) use ($name) {
@@ -298,7 +298,7 @@ class Product extends BaseObject
 
     public function get_attr_value(string $name): mixed
     {
-        if (!is_array($this->attributes->items))
+        if (!isset($this->attributes->items) || !is_array($this->attributes->items))
             return null;
 
         $found = array_filter($this->attributes->items, function ($obj) use ($name) {

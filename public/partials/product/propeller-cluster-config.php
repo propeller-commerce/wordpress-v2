@@ -20,17 +20,17 @@ $user_prices = SessionController::get(PROPELLER_SPECIFIC_PRICES);
     <div class="row g-0 align-items-end">
         <div class="col pe-0 add-to-basket">
             <form class="add-to-basket-form cluster-add-to-basket-form validate" name="add-product" method="post">
-                <input type="hidden" name="action" value="cart_add_item">
+                <input type="hidden" name="action" value="propel_cart_add_item">
                 <input type="hidden" name="cluster_id" value="<?php echo esc_attr($cluster->urlId); ?>">
                 <input type="hidden" name="product_id" value="<?php echo esc_attr($cluster->defaultProduct->productId); ?>">
                 <input type="hidden" name="options" value="<?php echo esc_attr(implode(',', $cluster->selected_options)); ?>">
 
                 <?php
                 foreach ($cluster->get_config_options() as $option)
-                    echo wp_kses_post(apply_filters('propel_cluster_config_' . strtolower($option->type), $option, $cluster, $obj));
+                    echo wp_kses_post(apply_filters('propel_cluster_config_' . strtolower($option->type), $option, $cluster, $obj) ?? '');
 
                 foreach ($cluster->get_options() as $option)
-                    echo wp_kses_post(apply_filters('propel_cluster_config_option', $option, $cluster, $obj));
+                    echo wp_kses_post(apply_filters('propel_cluster_config_option', $option, $cluster, $obj) ?? '');
                 ?>
 
                 <?php if (!$cluster->defaultProduct->is_price_on_request()) { ?>

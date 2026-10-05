@@ -144,12 +144,19 @@ class Attribute extends BaseObject {
     }
 
     // text attr
+    // Defer to getTextValue() rather than probing textValues[0]. The API returns one
+    // entry per language and an untranslated language sorts first with an empty
+    // values array, so the index-0 probe reported "no value" for attributes that do
+    // have one in the site language. get_non_empty_attrs() then dropped the attribute
+    // outright, which is what empties the cluster configurator dropdowns.
     private function hasTextValue(): bool {
-        return isset($this->value->textValues) && is_array($this->value->textValues) && sizeof($this->value->textValues) &&
-                isset($this->value->textValues[0]->values) && sizeof($this->value->textValues[0]->values) && strlen((string)$this->value->textValues[0]->values[0]);
+        return $this->getTextValue() !== '';
     }
 
     private function getTextValue(): string {
+        if (!isset($this->value->textValues) || !is_array($this->value->textValues))
+            return '';
+
         $found = array_filter($this->value->textValues, function($obj) {
             return strtolower($obj->language) == strtolower(PROPELLER_LANG) &&
                    isset($obj->values) && !is_null($obj->values) && count($obj->values) && $this->has_array_values($obj->values);

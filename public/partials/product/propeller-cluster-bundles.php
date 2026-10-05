@@ -121,9 +121,9 @@ use Propeller\PropellerHelper;
                                             <?php } ?>
                                             <div class="col-12">
                                                 <form name="add-to-basket-bundle" method="post" class="add-to-basket-bundle-form">
-                                                    <input type="hidden" name="bundle_id" value="<?php echo esc_attr($bundle->comboId); ?>">
+                                                    <input type="hidden" name="bundle_id" value="<?php echo esc_attr($bundle->id); ?>">
                                                     <input type="hidden" name="quantity" value="1">
-                                                    <input type="hidden" name="action" value="cart_add_bundle">
+                                                    <input type="hidden" name="action" value="propel_cart_add_bundle">
                                                 
                                                     <button type="submit" class="btn btn-addtobasket d-flex align-items-center justify-content-center">
                                                         <svg class="d-flex d-lg-none icon icon-cart" aria-hidden="true">

@@ -24,6 +24,10 @@ class UserAjaxController extends BaseAjaxController
     {
         $this->init_ajax();
 
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
+
         $data = $this->sanitize($_POST);
 
         $response = $this->user->load_mini_account($data);
@@ -95,6 +99,10 @@ class UserAjaxController extends BaseAjaxController
     {
         $this->init_ajax();
 
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
+
         $data = $this->sanitize($_POST);
 
         $response = $this->user->user_prices(
@@ -140,6 +148,27 @@ class UserAjaxController extends BaseAjaxController
             }
 
             if ($proceed) {
+                foreach ([
+                    'invoice_address'  => 'register_invoice',
+                    'delivery_address' => 'register_delivery',
+                ] as $field => $context) {
+                    if (!isset($data[$field]['country']) || $data[$field]['country'] === '')
+                        continue;
+
+                    if (!propel_is_country_allowed($data[$field]['country'], $context)) {
+                        $postprocess->status = false;
+                        $postprocess->reload = false;
+                        $postprocess->error = true;
+                        $postprocess->toast = true;
+                        $postprocess->message = propel_country_not_allowed_message($context);
+
+                        $response->postprocess = $postprocess;
+                        $response->object = 'Register';
+
+                        die(json_encode($response));
+                    }
+                }
+
                 $response = $this->user->register_user($data);
 
                 if (!$response->postprocess->error && PROPELLER_REGISTER_AUTOLOGIN) {
@@ -189,6 +218,10 @@ class UserAjaxController extends BaseAjaxController
     {
         $this->init_ajax();
 
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
+
         $data = $this->sanitize($_POST);
 
         $response = $this->user->company_switch($data['company']);
@@ -199,6 +232,10 @@ class UserAjaxController extends BaseAjaxController
     public function preview_authorization_request()
     {
         $this->init_ajax();
+
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
 
         $data = $this->sanitize($_POST);
 
@@ -211,6 +248,10 @@ class UserAjaxController extends BaseAjaxController
     {
         $this->init_ajax();
 
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
+
         $data = $this->sanitize($_POST);
 
         $response = $this->user->delete_authorization_request($data['cart_id']);
@@ -221,6 +262,10 @@ class UserAjaxController extends BaseAjaxController
     public function accept_authorization_request()
     {
         $this->init_ajax();
+
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
 
         $data = $this->sanitize($_POST);
 
@@ -233,6 +278,10 @@ class UserAjaxController extends BaseAjaxController
     {
         $this->init_ajax();
 
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
+
         $data = $this->sanitize($_POST);
 
         $response = $this->user->create_purchase_authorization_config($data);
@@ -243,6 +292,10 @@ class UserAjaxController extends BaseAjaxController
     public function update_purchase_authorization_config()
     {
         $this->init_ajax();
+
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
 
         $data = $this->sanitize($_POST);
 
@@ -255,6 +308,10 @@ class UserAjaxController extends BaseAjaxController
     {
         $this->init_ajax();
 
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
+
         $data = $this->sanitize($_POST);
 
         $response = $this->user->delete_purchase_authorization_config($data);
@@ -265,6 +322,10 @@ class UserAjaxController extends BaseAjaxController
     public function purchase_authorizations()
     {
         $this->init_ajax();
+
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
 
         $data = PropellerUtils::sanitize($_REQUEST);
 
@@ -280,6 +341,10 @@ class UserAjaxController extends BaseAjaxController
     {
         $this->init_ajax();
 
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
+
         $data = PropellerUtils::sanitize($_REQUEST);
 
         $response = $this->user->add_contact_to_company($data);
@@ -291,6 +356,10 @@ class UserAjaxController extends BaseAjaxController
     {
         $this->init_ajax();
 
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
+
         $data = PropellerUtils::sanitize($_REQUEST);
 
         $response = $this->user->create_contact_login($data);
@@ -301,6 +370,10 @@ class UserAjaxController extends BaseAjaxController
     public function delete_contact_login()
     {
         $this->init_ajax();
+
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
 
         $data = PropellerUtils::sanitize($_REQUEST);
 

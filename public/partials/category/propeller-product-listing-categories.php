@@ -4,7 +4,9 @@ use Propeller\Includes\Controller\PageController;
 use Propeller\Includes\Enum\PageType;
 
 if (!function_exists('buildCatalogListingMenu')) {
-    function buildCatalogListingMenu($categories, $classes = [], $index = 0, $ul_aria_id = '', $search_categories = [], $data)
+    // $data has a default only because it follows optional parameters; every caller
+    // passes it, and PHP 8 deprecates the declaration order otherwise.
+    function buildCatalogListingMenu($categories, $classes = [], $index = 0, $ul_aria_id = '', $search_categories = [], $data = null)
     {
         $menuObj = new Propeller\Includes\Controller\MenuController();
         $slug = get_query_var('slug');

@@ -8,6 +8,6 @@ use Propeller\Includes\Enum\PageType;
     <?php if ($cluster->category) { ?>
         <span class="product-category"><a href="<?php echo esc_url($obj->buildUrl(PageController::get_slug(PageType::CATEGORY_PAGE), $cluster->category->slug[0]->value, $cluster->category->urlId)); ?>"><?php echo esc_html($cluster->category->name[0]->value); ?></a></span>
     <?php } ?>
-    <span class="product-code"><?php echo esc_html( __('SKU', 'propeller-ecommerce-v2') ); ?>: <?php if (!empty($cluster->sku)) echo esc_html($cluster->sku);
+    <span class="product-code"><?php echo esc_html( __('SKU', 'propeller-ecommerce-v2') ); ?>: <?php if (!empty($cluster->code)) echo esc_html($cluster->code);
                                                                                     else echo esc_html($cluster_product->sku); ?></span>
 </div>

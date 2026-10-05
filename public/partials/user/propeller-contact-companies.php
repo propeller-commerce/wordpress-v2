@@ -42,10 +42,24 @@ if ($user_type == UserTypes::CONTACT && sizeof($companies) > 1) {
                     <span><?php echo esc_html(__('Switch companies', 'propeller-ecommerce-v2')); ?></span>
                     <button type="button" class="close">&times;</button>
                 </div>
-                <?php foreach ($companies as $company) { ?>
+                <?php foreach ($companies as $company) {
+                    $default_address = null;
+
+                    if (!empty($company->addresses)) {
+                        foreach ($company->addresses as $address) {
+                            if (isset($address->isDefault) && $address->isDefault == 'Y') {
+                                $default_address = $address;
+                                break;
+                            }
+                        }
+
+                        if ($default_address == null)
+                            $default_address = $company->addresses[0];
+                    }
+                ?>
                     <a class="contact-company <?php echo esc_html($company->companyId == $default_company->companyId ? "active" : ""); ?>" data-id="<?php echo esc_attr($company->companyId); ?>" data-bs-toggle="modal" data-bs-target=".propel-company-switch-modal">
                         <div class="company-details">
-                            <?php echo esc_html($company->name) . ' <br>&commat;' . esc_html($company->addresses[0]->city); ?>
+                            <?php echo esc_html($company->name) . ($default_address != null ? ' <br>&commat;' . esc_html($default_address->city) : ''); ?>
                         </div>
                     </a>
                 <?php } ?>

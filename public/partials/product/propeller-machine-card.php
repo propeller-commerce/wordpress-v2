@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
         <div class="product-labels">&nbsp;</div>
         <div class="product-card-image">
 
-            <a href="<?php echo esc_url($obj->buildMachineUrl($_SERVER['REQUEST_URI'], $machine->slug[0]->value)); ?>">
+            <a href="<?php echo esc_url($obj->buildMachineUrl(esc_url_raw(wp_unslash($_SERVER['REQUEST_URI'])), $machine->slug[0]->value)); ?>">
                 <?php
                 if ($machine->has_images()) { ?>
                     <img class="img-fluid"
@@ -29,7 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
     </figure>
     <div class="card-body product-card-description">
         <div class="product-name">
-            <a href="<?php echo esc_url($obj->buildMachineUrl($_SERVER['REQUEST_URI'], $machine->slug[0]->value)); ?>">
+            <a href="<?php echo esc_url($obj->buildMachineUrl(esc_url_raw(wp_unslash($_SERVER['REQUEST_URI'])), $machine->slug[0]->value)); ?>">
                 <?php echo esc_html($machine->name[0]->value); ?>
             </a>
             <?php
@@ -63,7 +63,7 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
         <!-- Include the order button template -->
         <div class="add-to-basket-wrapper">
             <div class="add-to-basket">
-                <a class="btn btn-addtobasket d-flex align-items-center justify-content-center" href="<?php echo esc_url($obj->buildMachineUrl($_SERVER['REQUEST_URI'], $machine->slug[0]->value)); ?>">
+                <a class="btn btn-addtobasket d-flex align-items-center justify-content-center" href="<?php echo esc_url($obj->buildMachineUrl(esc_url_raw(wp_unslash($_SERVER['REQUEST_URI'] ?? '')), $machine->slug[0]->value)); ?>">
                     <svg class="d-flex d-md-none icon icon-cart" aria-hidden="true">
                         <use xlink:href="#shape-shopping-cart"></use>
                     </svg>

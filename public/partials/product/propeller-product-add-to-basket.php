@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
                 $minQuantity = $product->unit;
             ?>
             <input type="hidden" name="product_id" value="<?php echo esc_attr($product->productId); ?>">
-            <input type="hidden" name="action" value="cart_add_item">
+            <input type="hidden" name="action" value="propel_cart_add_item">
             <div class="input-group product-quantity align-items-center">
                 <label class="visually-hidden" for="quantity-item-<?php echo esc_html($product->productId); ?>"> <?php echo esc_html(__('Quantity', 'propeller-ecommerce-v2')); ?></label>
                 <span class="input-group-text incr-decr">

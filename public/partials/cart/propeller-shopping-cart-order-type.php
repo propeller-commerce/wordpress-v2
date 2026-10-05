@@ -23,7 +23,7 @@ use Propeller\Includes\Enum\OrderType;
 
                     <div class="order-type" id="orderType">
                         <form name="order-type" class="order-type-form" method="post">
-                            <input type="hidden" name="action" value="cart_change_order_type">
+                            <input type="hidden" name="action" value="propel_cart_change_order_type">
                             <div class="row form-group">
                                 <div class="col-form-fields col-12">
                                     <div class="row g-3">

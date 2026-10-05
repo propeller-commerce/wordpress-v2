@@ -10,9 +10,12 @@ class SparePart extends BaseObject {
     public ?Product $product = null;
 
     public function __construct(object $part) {
+        $product = $part->product ?? null;
+        unset($part->product);
+
         parent::__construct($part);
 
-        if (isset($part->product))
-            $this->product = new Product($part->product);
+        if (is_object($product))
+            $this->product = new Product($product);
     }
 }

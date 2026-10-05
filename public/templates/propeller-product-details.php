@@ -80,9 +80,12 @@ $user_prices = SessionController::get(PROPELLER_SPECIFIC_PRICES);
                 <?php } ?>
                 <?php apply_filters('propel_product_short_desc', $this->product); ?>
 
-                <?php if (!(!UserController::is_propeller_logged_in() && PROPELLER_WP_SEMICLOSED_PORTAL)) { ?>
-                    <?php apply_filters('propel_product_bulk_prices', $this->product); ?>
-                <?php } ?>
+                <?php
+                    if (isset($this->product->priceData->bulkPriceDiscountType) && $this->product->priceData->bulkPriceDiscountType == 'COST_PRICE_PLUS')
+                        apply_filters('propel_product_bulk_cost_prices', $this->product); 
+                ?>
+
+                <?php apply_filters('propel_product_bulk_prices', $this->product); ?>
 
                 <div class="row justify-content-between add-to-basket-wrapper d-none d-md-flex">
                     <?php
@@ -104,6 +107,8 @@ $user_prices = SessionController::get(PROPELLER_SPECIFIC_PRICES);
                         </div>
                     <?php } ?>
                 </div>
+
+                <?php apply_filters('propel_legal_guarantee', $this->product); ?>
                 <?php /*
                         if (sizeof($this->product->bulkPrices) > 1) { ?>
                         </div>
@@ -130,9 +135,7 @@ $user_prices = SessionController::get(PROPELLER_SPECIFIC_PRICES);
     ?>
 
     <div id="fixed-wrapper" class="d-md-none fixed-wrapper <?php if (isset($this->product->bulkPrices) && sizeof($this->product->bulkPrices) > 1) { ?>has-bulk-prices<?php } ?>">
-        <?php if (!(!UserController::is_propeller_logged_in() && PROPELLER_WP_SEMICLOSED_PORTAL)) { ?>
-            <?php apply_filters('propel_product_bulk_prices', $this->product); ?>
-        <?php } ?>
+        <?php apply_filters('propel_product_bulk_prices', $this->product); ?>
         <div class="row align-items-center justify-content-between">
 
             <?php apply_filters('propel_product_add_to_basket', $this->product); ?>

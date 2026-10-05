@@ -5,7 +5,7 @@ use Propeller\Includes\Controller\UserController;
 use Propeller\Includes\Enum\AddressTypeCart;
 
 $rand = wp_rand(1, 10000);
-$selected = !isset($delivery_address->country) || empty($delivery_address->country) ? 'NL' : $delivery_address->country;
+$selected = !isset($delivery_address->country) || empty($delivery_address->country) ? propel_get_home_country() : $delivery_address->country;
 ?>
 <svg style="display:none">
     <symbol viewBox="0 0 14 14" id="shape-header-close">
@@ -47,9 +47,8 @@ $selected = !isset($delivery_address->country) || empty($delivery_address->count
                 <form name="add-delivery-address-form" id="edit_address<?php echo esc_attr($delivery_address->id); ?>" class="form-horizontal validate form-handler modal-edit-form dropshipment-form" method="post">
                     <input type="hidden" name="id" value="<?php echo esc_attr($delivery_address->id); ?>">
                     <input type="hidden" name="type" value="<?php echo esc_attr(AddressTypeCart::DELIVERY); ?>">
-                    <input type="hidden" name="action" value="cart_update_address">
+                    <input type="hidden" name="action" value="propel_cart_update_address">
                     <input type="hidden" name="isDefault" value="<?php echo esc_attr(isset($delivery_address->isDefault) ? $delivery_address->isDefault : 'N'); ?>">
-                    <input type="hidden" name="icp" value="<?php echo esc_attr((isset($delivery_address->icp) && $delivery_address->icp != '') ? $delivery_address->icp : "N"); ?>">
                     <input type="hidden" name="<?php echo esc_attr((int) $delivery_address->id == 0 ? 'add_delivery_address' : 'update_delivery_address'); ?>" value="Y" />
 
                     <input type="hidden" name="save_delivery_address" value="Y" />

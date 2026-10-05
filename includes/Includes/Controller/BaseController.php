@@ -2,7 +2,7 @@
 
 namespace Propeller\Includes\Controller;
 
-if ( ! defined( 'ABSPATH' ) ) exit;
+if (! defined('ABSPATH')) exit;
 
 use Propeller\Frontend\PropellerAssets;
 use stdClass;
@@ -135,6 +135,21 @@ class BaseController extends PropellerApi
             return $this->default_assets_url . "/img/no-image-card.webp";
     }
 
+    /**
+     * Renders the Mandatory European Legal Guarantee notice.
+     *
+     * Shared by the product detail page and the checkout summary, so it lives
+     * here rather than on either controller. Gated on the behavior setting;
+     * renders nothing when the setting is off.
+     */
+    public function legal_guarantee()
+    {
+        if (!defined('PROPELLER_SHOW_LEGAL_GUARANTEE') || !PROPELLER_SHOW_LEGAL_GUARANTEE)
+            return;
+
+        require $this->load_template('partials', '/product/propeller-product-legal-guarantee.php');
+    }
+
     public function load_template($path, $template)
     {
         $dir = $this->templates_dir;
@@ -223,9 +238,28 @@ class BaseController extends PropellerApi
     }
 
     // Cookies
-    public function set_cookie($name, $value, $expiration = PROPELLER_COOKIE_EXPIRATION)
+
+    /**
+     * Cookie attributes shared by set_cookie() and remove_cookie(). Pass $httponly
+     * false for a cookie JavaScript also writes - the browser rejects a script write
+     * to an HttpOnly cookie. Secure follows is_ssl(), so a plain HTTP dev site keeps
+     * working.
+     */
+    private function cookie_options($expiration, $httponly = true)
     {
-        $res = @setcookie($name, $value, $expiration, "/", $_SERVER['SERVER_NAME']);
+        return [
+            'expires'  => $expiration,
+            'path'     => '/',
+            'domain'   => sanitize_text_field(wp_unslash($_SERVER['SERVER_NAME'] ?? '')),
+            'secure'   => is_ssl(),
+            'httponly' => (bool) $httponly,
+            'samesite' => 'Lax',
+        ];
+    }
+
+    public function set_cookie($name, $value, $expiration = PROPELLER_COOKIE_EXPIRATION, $httponly = true)
+    {
+        $res = @setcookie($name, $value, $this->cookie_options($expiration, $httponly));
     }
 
     public function has_cookie($name)
@@ -236,15 +270,17 @@ class BaseController extends PropellerApi
     public function get_cookie($name)
     {
         if (isset($_COOKIE[$name]))
-            return urldecode($_COOKIE[$name]);
+            return sanitize_text_field(urldecode(wp_unslash($_COOKIE[$name])));
 
         return null;
     }
 
     public function remove_cookie($name)
     {
+        // Same attributes as when it was set: a browser matches the cookie to delete
+        // on name, path and domain, and mismatched flags leave the original in place.
         if (isset($_COOKIE[$name]))
-            setcookie($name, '', time() - 3600, "/", $_SERVER['SERVER_NAME']);
+            @setcookie($name, '', $this->cookie_options(time() - 3600));
     }
 
     public function ga4_event($data_type)
@@ -265,7 +301,8 @@ class BaseController extends PropellerApi
 
     public function firebase_auth_scripts($config, $path)
     {
-        require $this->load_template('partials', '/other/propeller-firebase-auth-scripts.php');
+        $js = 'window.propellerFirebaseConfig = ' . wp_json_encode($config) . ';';
+        wp_add_inline_script('propeller-firebase-auth', $js, 'before');
     }
 
     public function gtm_noscript($gtm_key)
@@ -281,7 +318,9 @@ class BaseController extends PropellerApi
     // Search params builder
     public function build_search_arguments($args)
     {
-        error_reporting(E_ERROR | E_PARSE);
+        // error_reporting() removed: it silenced warnings and notices for the rest of
+        // the request - WordPress core and every other plugin included - and hid the
+        // undefined-index bugs this filter parsing is prone to.
 
         $params = [];
 
@@ -347,12 +386,8 @@ class BaseController extends PropellerApi
                         break;
 
                     case "rangeFilters": // [RangeFilterInput!]
-                        if (sizeof($value)) {
-                            $params[$key] = [
-                                'from' => $value['from'] == '0' || empty($value['from']) ? 0 : (float) $value['from'],
-                                'to' => (float) $value['to']
-                            ];
-                        }
+                        if (sizeof($value))
+                            $params[$key] = $value;
 
                         break;
 
@@ -363,7 +398,13 @@ class BaseController extends PropellerApi
                                 'to' => (float) $value['to']
                             ];
                         }
-                            // $params[$key] = $value;
+                        // $params[$key] = $value;
+
+                        break;
+
+                    case "inventory":   // ProductSearchInventoryFilterInput
+                        if (sizeof($value))
+                            $params[$key] = $value;
 
                         break;
 
@@ -407,7 +448,6 @@ class BaseController extends PropellerApi
                                     ]
                                 ];
                             }
-                                
                         }
 
                         break;
@@ -430,7 +470,9 @@ class BaseController extends PropellerApi
 
     public function process_filters($applied_filters)
     {
-        error_reporting(E_ERROR | E_PARSE);
+        // error_reporting() removed: it silenced warnings and notices for the rest of
+        // the request - WordPress core and every other plugin included - and hid the
+        // undefined-index bugs this filter parsing is prone to.
 
         $filters = [];
 
@@ -439,7 +481,22 @@ class BaseController extends PropellerApi
                 $filter = [];
 
                 if (is_array($value)) {
-                    
+
+                    // Stock filter: stock[min]=N -> inventory totalQuantity >= N.
+                    // greaterThan is inclusive; clamp to 1 so the filter can never mean "all".
+                    if ($key == 'stock' && isset($value['min'])) {
+                        $min = (int) $value['min'];
+
+                        if ($min < 1)
+                            $min = 1;
+
+                        $filters['inventory'] = [
+                            'totalQuantity' => [ 'greaterThan' => $min ]
+                        ];
+
+                        continue;
+                    }
+
                     if (isset($value['from']) && isset($value['to'])) {
                         if ($key == 'price') {
                             $filters['price'] = [
@@ -451,6 +508,9 @@ class BaseController extends PropellerApi
                             $filter['from'] = $value['from'] == '0' || empty($value['from']) ? 0 : (float) $value['from'];
                             $filter['to'] = (float) $value['to'];
                             $filter['exclude'] = false;
+                            if (isset($value['type']) && !empty($value['type'])) {
+                                $filter['type'] = is_array($value['type']) ? $value['type'][0] : $value['type'];
+                            }
 
                             $filters['rangeFilters'][] = $filter;
                         }
@@ -493,14 +553,31 @@ class BaseController extends PropellerApi
         $selected_filters = [];
 
         foreach ($all_filters as $filter) {
-            if (isset($filter->attributeDescription->name) && isset($_REQUEST[$filter->attributeDescription->name])) {
+            $is_range = isset($filter->attributeDescription->name)
+                && isset($_REQUEST[$filter->attributeDescription->name])
+                && is_array($_REQUEST[$filter->attributeDescription->name])
+                && isset($_REQUEST[$filter->attributeDescription->name]['from'])
+                && isset($_REQUEST[$filter->attributeDescription->name]['to']);
+
+            if ($is_range) {
+                $applied = $_REQUEST[$filter->attributeDescription->name];
+
+                $sel_filter = new stdClass();
+                $sel_filter->filter = $filter;
+                $sel_filter->values = new stdClass();
+                $sel_filter->values->from = $applied['from'];
+                $sel_filter->values->to = $applied['to'];
+                $sel_filter->subtype = 'range';
+
+                $selected_filters[] = $sel_filter;
+            } else if (isset($filter->attributeDescription->name) && isset($_REQUEST[$filter->attributeDescription->name])) {
                 $filter_vals = [];
 
                 foreach ($_REQUEST[$filter->attributeDescription->name] as $selected_filter) {
                     if (!is_array($selected_filter))
                         $filter_vals[] = wp_unslash(rawurldecode($selected_filter));
                     else
-                        $filter_vals[] = wp_unslash(rawurldecode($selected_filter[0]));
+                        $filter_vals[] = wp_unslash(rawurldecode($selected_filter[0] ?? ''));
                 }
 
                 $available_vals = $filter->textFilters;
@@ -526,6 +603,13 @@ class BaseController extends PropellerApi
 
                 $sel_filter->values->from = $_REQUEST['price']['from'];
                 $sel_filter->values->to = $_REQUEST['price']['to'];
+
+                $selected_filters[] = $sel_filter;
+            } else if (isset($_REQUEST['stock']['min']) && $filter->type == 'stock') {
+                $sel_filter = new stdClass();
+                $sel_filter->filter = $filter;
+                $sel_filter->values = new stdClass();
+                $sel_filter->values->min = max(1, (int) $_REQUEST['stock']['min']);
 
                 $selected_filters[] = $sel_filter;
             }
@@ -716,7 +800,7 @@ class BaseController extends PropellerApi
      */
     protected function is_post_request()
     {
-        return isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST';
+        return isset($_SERVER['REQUEST_METHOD']) && sanitize_text_field(wp_unslash($_SERVER['REQUEST_METHOD'])) === 'POST';
     }
 
     /**
@@ -729,5 +813,25 @@ class BaseController extends PropellerApi
     public function sanitize($data)
     {
         return PropellerUtils::sanitize($data);
+    }
+
+    public function is_in_catalog_scope($data, $is_category = false)
+    {
+        if (!is_object($data) || !defined('PROPELLER_BASE_CATALOG') || !PROPELLER_BASE_CATALOG)
+            return true;
+
+        $root = (int) PROPELLER_BASE_CATALOG;
+
+        if ($is_category && isset($data->categoryId) && (int) $data->categoryId === $root)
+            return true;
+
+        if (isset($data->categoryPath) && is_array($data->categoryPath)) {
+            foreach ($data->categoryPath as $node) {
+                if (isset($node->categoryId) && (int) $node->categoryId === $root)
+                    return true;
+            }
+        }
+
+        return false;
     }
 }

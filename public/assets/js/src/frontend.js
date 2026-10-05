@@ -46,7 +46,7 @@
                 if (url_chunks.length == 3)
                     page_data.obid = url_chunks[1];
 
-                page_data.action = 'do_filter';
+                page_data.action = 'propel_do_filter';
             }
 
             var active_filter = typeof page_data.active_filter != 'undefined' ? page_data.active_filter : null;
@@ -89,7 +89,7 @@
                 page_data = state;
             else {
                 page_data.slug = url_chunks[url_chunks.length - 2];
-                page_data.action = 'do_machine';
+                page_data.action = 'propel_do_machine';
             }
 
             var active_filter = typeof page_data.active_filter != 'undefined' ? page_data.active_filter : null;
@@ -131,10 +131,10 @@
             else {
                 if (page == PropellerHelper.slugs.brand) {
                     page_data.manufacturers = url_chunks[2];
-                    page_data.action = 'do_brand';
+                    page_data.action = 'propel_do_brand';
                 } else if (page == PropellerHelper.slugs.search) {
                     page_data.term = url_chunks[2];
-                    page_data.action = 'do_search';
+                    page_data.action = 'propel_do_search';
                 }
             }
 

@@ -204,7 +204,7 @@ use Propeller\PropellerHelper;
                         <div class="row">
                             <div class="col-12">
                                 <form name="checkout-notes" class="form-handler checkout-form validate" method="post">
-                                    <input type="hidden" name="action" value="cart_process" />
+                                    <input type="hidden" name="action" value="propel_cart_process" />
                                     <input type="hidden" name="status" value="<?php echo esc_attr(SessionController::get(PROPELLER_ORDER_STATUS_TYPE)); ?>" />
 
                                     <fieldset>

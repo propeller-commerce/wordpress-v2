@@ -21,7 +21,6 @@ use Propeller\Includes\Controller\SessionController;
 use Propeller\Includes\Controller\ShoppingCartController;
 use Propeller\Includes\Controller\UserController;
 use Propeller\Includes\Enum\PageType;
-use Propeller\Includes\Enum\PdpNewWindow;
 use Propeller\Meta\MetaController;
 use Propeller\PropellerHelper;
 use Propeller\PropellerSitemap;
@@ -114,7 +113,18 @@ class PropellerFrontend
 
     public function init_propeller()
     {
-        SessionController::start();
+        // Only start a PHP session when there is a clear need:
+        // - AJAX requests (cart, auth, and other interactions always need session state)
+        // - Returning visitors who already have a PHP session cookie
+        // - Users with the Propeller login cookie (i.e. logged-in users)
+        // First-time anonymous visitors browsing non-AJAX pages are left session-free
+        // so that full-page server caches (Nginx, Varnish, etc.) can cache those responses.
+        $has_php_session_cookie   = !empty($_COOKIE[session_name()] ?? '');
+        $has_propeller_user_cookie = !empty(sanitize_text_field(wp_unslash($_COOKIE[PROPELLER_USER_SESSION] ?? '')));
+
+        if (wp_doing_ajax() || session_status() === PHP_SESSION_ACTIVE || $has_php_session_cookie || $has_propeller_user_cookie) {
+            SessionController::start();
+        }
 
         set_propel_locale();
 
@@ -136,8 +146,6 @@ class PropellerFrontend
         }
 
         // dump($_SESSION);
-
-        $this->register_frontend_behavior();
     }
 
     public function set_title($page_title)
@@ -157,13 +165,13 @@ class PropellerFrontend
         $header_content = "\r\n" . '<!-- Propeller nonce and js helper -->' . "\r\n";
 
         $header_content .= $this->build_js_helper();
-        $header_content .= "\r\n" . '<meta name="security" content="' . wp_create_nonce(PROPELLER_NONCE_KEY_FRONTEND) . '">' . "\r\n";
+        // The nonce is deliberately NOT rendered here. Nonces are now bound to the
+        // Propeller session (see propel_nonce_session_scope in filters.php), and this
+        // markup is full-page cacheable - a cached nonce would belong to whichever
+        // visitor happened to fill the cache. propel_get_nonce is the single source.
         $header_content .= "\r\n" . '<!-- !Propeller nonce and js helper -->' . "\r\n";
 
         $allowed_html = [
-            'script' => [
-                'type' => true
-            ],
             'meta' => [
                 'name' => true,
                 'content' => true
@@ -360,6 +368,8 @@ class PropellerFrontend
 
     public function build_js_helper()
     {
+        global $propel;
+
         $slugs = $this->get_slugs();
         $urls = $this->get_urls();
         $behaviors = $this->get_behavior();
@@ -374,6 +384,9 @@ class PropellerFrontend
             'incl_vat' => SessionController::get(PROPELLER_SPECIFIC_PRICES),
             'no_image' => esc_url($this->assets_url . '/img/no-image.webp'),
             'ajax_url' => esc_url(admin_url('admin-ajax.php')),
+            // This page's own product, not the visitor's history, so it is safe to
+            // render into a cacheable page. global.js posts it to record the view.
+            'recently_viewed_ref' => isset($propel['recently_viewed_ref']) ? $propel['recently_viewed_ref'] : '',
             'debug' => defined('WP_DEBUG') && WP_DEBUG,
             'language' => PROPELLER_LANG,
             'translations' => $translations,
@@ -426,7 +439,8 @@ class PropellerFrontend
 
         $js_content = 'window.PropellerHelper = ' . wp_json_encode($js_data) . ';';
 
-        return "\r\n" . '<script type="text/javascript">' . $js_content . '</script>' . "\r\n";
+        wp_add_inline_script('propeller-global', $js_content, 'before');
+        return '';
     }
 
     private function get_frontend_translations()
@@ -439,17 +453,6 @@ class PropellerFrontend
         return require_once $translations_path;
     }
 
-    private function register_frontend_behavior()
-    {
-        $obj = new BaseController();
-
-        if (!$obj->has_cookie(PROPELLER_PDP_BEHAVIOR) && defined('PROPELLER_PDP_NEW_TAB') && PROPELLER_PDP_NEW_TAB != PdpNewWindow::HIDDEN) {
-            $obj->set_cookie(PROPELLER_PDP_BEHAVIOR, PROPELLER_PDP_NEW_TAB == PdpNewWindow::DEFAULT_ON ? "true" : "false", PROPELLER_COOKIE_EXPIRATION);
-        } else {
-            if (defined('PROPELLER_PDP_NEW_TAB') && PROPELLER_PDP_NEW_TAB == PdpNewWindow::HIDDEN)
-                $obj->set_cookie(PROPELLER_PDP_BEHAVIOR, false, PROPELLER_COOKIE_EXPIRATION);
-        }
-    }
 
     /**
      * Propeller shortcodes
@@ -494,7 +497,6 @@ class PropellerFrontend
     public function cluster_details()
     {
         // CLUSTER FIX: Ensure proper script loading for cluster pages
-        error_log("PropellerFrontend: cluster_details() called - ensuring proper script loading");
 
         $this->assets()->std_requires_asset(['propeller-product', 'propeller-product-fixed-wrapper', 'propeller-gallery', 'propeller-gallery-item', 'propeller-bulk-prices', 'propeller-favorites']);
 
@@ -504,7 +506,6 @@ class PropellerFrontend
             if (!wp_script_is('propeller-droprown', 'enqueued')) {
                 wp_enqueue_script('propeller-droprown');
                 wp_enqueue_style('propeller-droprown');
-                error_log("PropellerFrontend: CLUSTER FIX - Force enqueued TomSelect in cluster_details");
             }
         }, 999);
 

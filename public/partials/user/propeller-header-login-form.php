@@ -6,15 +6,15 @@ use Propeller\Includes\Enum\PageType;
 <div class="row propeller-login-wrapper">
     <div class="col-12">
         <form name="login" class="form-handler login-form header-login-form" method="post">
-            <input type="hidden" name="action" value="do_login">
+            <input type="hidden" name="action" value="propel_do_login">
 
             <?php
             $current_url = home_url();
 
             if (isset($data) && isset($data['ref']) && !empty($data['ref']))
                 $current_url = $data['ref'];
-            else if ($_SERVER['REQUEST_URI'] != PageController::get_slug(PageType::LOGIN_PAGE))
-                $current_url = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http") . "://" . $_SERVER['HTTP_HOST'] . $_SERVER['REQUEST_URI'];
+            else if (sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'] ?? '')) != PageController::get_slug(PageType::LOGIN_PAGE))
+                $current_url = esc_url_raw( ( isset( $_SERVER['HTTPS'] ) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http' ) . '://' . sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ?? '' ) ) . wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ) );
             ?>
 
             <input type="hidden" name="referrer" value="<?php echo esc_url($current_url); ?>">

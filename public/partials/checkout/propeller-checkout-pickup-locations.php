@@ -6,7 +6,7 @@ if (isset($obj->warehouses) && isset($obj->warehouses->itemsFound) && $obj->ware
         <?php
         foreach ($obj->warehouses->items as $warehouse) {
             if (isset($warehouse->address))
-                wp_kses_post(apply_filters('propel_checkout_pickup_location', $warehouse));
+                wp_kses_post(apply_filters('propel_checkout_pickup_location', $warehouse) ?? '');
         }
         ?>
     </div>

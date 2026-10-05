@@ -45,24 +45,7 @@ class ValuesetController extends BaseController {
         if (!defined('PROPELLER_LANG'))
             set_propel_locale();
 
-        $lang = PROPELLER_LANG;
-
-        $desc_found = array_filter($result->descriptions, function($v) use ($lang) {
-            return $v->language == $lang;
-        });
-
-        if (count($desc_found)) {
-            if (!defined('PROPELLER_ICP_COUNTRY'))
-                \Propeller\Propeller::register_behavior();
-
-            $fallback_lang = PROPELLER_ICP_COUNTRY;
-
-            $desc_found = array_filter($result->descriptions, function($v) use ($fallback_lang) {
-                return $v->language == $fallback_lang;
-            });
-        }
-
-        $valueset->description = current($desc_found)->value;
+        $valueset->description = $this->resolve_description($result->descriptions);
 
         $valueset->items = [];
 
@@ -71,29 +54,50 @@ class ValuesetController extends BaseController {
             //     continue;
 
             $valset_item = new stdClass();
-            
+
             $valset_item->value = $v_item->value;
             $valset_item->hide = $v_item->extra == self::VALUESET_HIDE_EXTRA;
 
-            $lang = PROPELLER_LANG;
-
-            $val_found = array_filter($v_item->descriptions, function($i) use ($lang) {
-                return $i->language == $lang;
-            });
-
-            if (count($val_found)) {
-                $fallback_lang = PROPELLER_ICP_COUNTRY;
-
-                $val_found = array_filter($v_item->descriptions, function($i) use ($fallback_lang) {
-                    return $i->language == $fallback_lang;
-                });
-            }
-
-            $valset_item->description = current($val_found)->value;
+            $valset_item->description = $this->resolve_description($v_item->descriptions);
 
             $valueset->items[] = $valset_item;
         }
 
         return $valueset;
+    }
+
+    /**
+     * Resolve a multi-language description: the site language, then
+     * PROPELLER_FALLBACK_LANG, then whatever the API did send.
+     *
+     * This used to fall back to PROPELLER_ICP_COUNTRY - a country code standing
+     * in for a language code - behind an inverted test that discarded the
+     * correct match whenever one was found. Where the site language and the
+     * home country happened to agree ('NL' and 'NL') the two cancelled out;
+     * anywhere else array_filter() returned nothing, current() returned false,
+     * and every description resolved to null. That is what left
+     * propel_get_countries() handing back 249 country codes with blank names.
+     */
+    private function resolve_description($descriptions) {
+        if (!is_array($descriptions) || !count($descriptions))
+            return '';
+
+        if (!defined('PROPELLER_LANG'))
+            set_propel_locale();
+
+        foreach ([PROPELLER_LANG, PROPELLER_FALLBACK_LANG] as $lang) {
+            $found = array_filter($descriptions, function($d) use ($lang) {
+                return isset($d->language) && strtolower($d->language) == strtolower($lang) && !empty($d->value);
+            });
+
+            if (count($found))
+                return current($found)->value;
+        }
+
+        // Neither language is present, but the API sent something - use it
+        // rather than rendering a blank label.
+        $any = array_filter($descriptions, function($d) { return !empty($d->value); });
+
+        return count($any) ? current($any)->value : '';
     }
 }

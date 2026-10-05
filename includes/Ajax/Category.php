@@ -9,8 +9,8 @@ $AjaxCategory = class_exists($ref, true)
 
 add_filter('query_vars', 'category_query_vars');
 
-add_action('wp_ajax_do_filter', array($AjaxCategory, 'do_filter'));
-add_action('wp_ajax_nopriv_do_filter', array($AjaxCategory, 'do_filter'));
+add_action('wp_ajax_propel_do_filter', array($AjaxCategory, 'do_filter'));
+add_action('wp_ajax_nopriv_propel_do_filter', array($AjaxCategory, 'do_filter'));
 
 function category_query_vars($qvars) {
     $qvars[] = 'action';

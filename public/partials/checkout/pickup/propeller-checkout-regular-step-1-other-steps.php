@@ -16,7 +16,7 @@ use Propeller\Includes\Controller\SessionController;
         </div>
     </div>
     <div class="row align-items-center">
-        <?php wp_kses_post(apply_filters('propel_checkout_delivery_address', $cart->deliveryAddress, $cart, $obj)); ?>
+        <?php wp_kses_post(apply_filters('propel_checkout_delivery_address', $cart->deliveryAddress, $cart, $obj) ?? ''); ?>
     </div>
 </div>
 <?php if (SessionController::get(PROPELLER_ORDER_STATUS_TYPE) != 'REQUEST') { ?>

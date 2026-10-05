@@ -28,14 +28,16 @@ class PropellerHelper
         return '&euro;';
     }
 
+    // Cast: callers pass a null price for products the API returned no price for,
+    // and number_format(null) is deprecated. (float) null is 0.0, as before.
     public static function formatPrice($price)
     {
-        return number_format($price, 2, ',', '.');
+        return number_format((float) $price, 2, ',', '.');
     }
 
     public static function formatPriceGTM($price)
     {
-        return number_format($price, 2, '.', '.');
+        return number_format((float) $price, 2, '.', '.');
     }
 
     public static function percentage($percent, $total)
@@ -75,8 +77,16 @@ class PropellerHelper
 
     public static function get_pdf_url($filename, $filepath, $filesurl, $file_data)
     {
-        if (!self::wp_filesys()->exists($filepath))
-            self::wp_filesys()->put_contents($filepath, $file_data);
+        $filesys = self::wp_filesys();
+
+        if (!$filesys)
+            return $filesurl . $filename;
+
+        // Rewrite an empty leftover as well as a missing file: a run that failed part
+        // way leaves a 0-byte file behind, and skipping the write on "exists" alone
+        // then serves that empty file for every later download of the same order.
+        if (!$filesys->exists($filepath) || !$filesys->size($filepath))
+            $filesys->put_contents($filepath, $file_data);
 
         return $filesurl . $filename;
     }

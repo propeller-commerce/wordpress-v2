@@ -61,10 +61,10 @@ if (count($option->products)) {
                             <?php
                             if ($option->required) { ?>
                                 <option value=""><?php echo esc_html(__('Select', 'propeller-ecommerce-v2'));
-                                                    echo esc_html(' ' . $option->name[0]->value); ?></option>
+                                                    echo esc_html(' ' . ($option->name[0]->value ?? '')); ?></option>
                             <?php } else if (!$option->required) { ?>
                                 <option value=""><?php echo esc_html(__('No', 'propeller-ecommerce-v2'));
-                                                    echo esc_html(' ' . $option->name[0]->value);
+                                                    echo esc_html(' ' . ($option->name[0]->value ?? ''));
                                                     ?></option>
                             <?php } ?>
                             <?php

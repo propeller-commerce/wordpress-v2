@@ -132,7 +132,7 @@
 
             var request_data = $.extend({}, config_data, options_data);
 
-            request_data.action = 'update_cluster_content';
+            request_data.action = 'propel_update_cluster_content';
             request_data.slug = $(obj.input).data('slug');
             request_data.cluster_id = $(obj.input).data('cluster_id');
             request_data.cluster_desc = $(obj.input).data('description');
@@ -199,7 +199,7 @@
 
             var request_data = $.extend({}, config_data, options_data);
 
-            request_data.action = 'update_cluster_content';
+            request_data.action = 'propel_update_cluster_content';
             request_data.slug = $(obj).data('slug');
             request_data.cluster_id = $(obj).data('cluster_id');
             request_data.cluster_desc = $(obj).data('description');
@@ -296,7 +296,7 @@
             // Include both config and options data in the request
             var request_data = $.extend({}, config_data, options_data);
 
-            request_data.action = 'update_cluster_price';
+            request_data.action = 'propel_update_cluster_price';
             request_data.slug = $(obj.input).data('slug');
             request_data.cluster_id = $(obj.input).data('cluster_id');
 
@@ -381,7 +381,7 @@
         reload_favorite_modal: function(product_id, data) {
             var favClass = data.class.toLowerCase();
             var form_data = {
-                action: 'reload_favorite_modal',
+                action: 'propel_reload_favorite_modal',
                 class: data.class
             }
 
@@ -573,7 +573,7 @@
                             slug: $(slider).data('slug'),
                             crossupsell_type: $(slider).data('type'),
                             id: $(slider).data('id'),
-                            action: 'load_crossupsells',
+                            action: 'propel_load_crossupsells',
                             class: $(slider).data('class')
                         },
                         loading: $(slider),
@@ -612,6 +612,7 @@
             // Clean up previous instance
             $(window).off('scroll.clusterSticky resize.clusterSticky');
             $wrapper.css({ 'position': '', 'top': '', 'width': '' });
+            $rightCol.css('position', '');
 
             // Wait for DOM to settle
             setTimeout(function() {
@@ -630,24 +631,44 @@
                     var colTop = $rightCol.offset().top;
                     var colHeight = $rightCol.outerHeight();
                     var wrapperH = $wrapper.outerHeight();
+                    var headerOffset = ($('.sticky-header').outerHeight() || 0) + 20;
 
-                    // Point where wrapper bottom would leave the viewport (start sticking)
+                    // Short wrapper (fits in viewport): pin to top while scrolling
+                    if (wrapperH + headerOffset < viewportHeight) {
+                        var stickyStart = colTop - headerOffset;
+                        var stickyEnd = colTop + colHeight - wrapperH;
+
+                        if (scrollTop <= stickyStart) {
+                            $wrapper.css({ 'position': '', 'top': '', 'width': '' });
+                        } else if (scrollTop < stickyEnd) {
+                            $wrapper.css({
+                                'position': 'fixed',
+                                'top': headerOffset + 'px',
+                                'width': $rightCol.width() + 'px'
+                            });
+                        } else {
+                            $wrapper.css({
+                                'position': 'absolute',
+                                'top': (colHeight - wrapperH) + 'px',
+                                'width': $rightCol.width() + 'px'
+                            });
+                        }
+                        return;
+                    }
+
+                    // Tall wrapper: pin bottom to viewport bottom (many options case)
                     var stickyStart = colTop + wrapperH - viewportHeight;
-                    // Point where wrapper would exceed the column bottom (stop sticking)
                     var stickyEnd = colTop + colHeight - wrapperH;
 
                     if (scrollTop <= stickyStart) {
-                        // Normal flow: scroll with page
                         $wrapper.css({ 'position': '', 'top': '', 'width': '' });
                     } else if (scrollTop > stickyStart && scrollTop < stickyEnd) {
-                        // Fixed: wrapper bottom pinned near viewport bottom
                         $wrapper.css({
                             'position': 'fixed',
                             'top': (viewportHeight - wrapperH - 20) + 'px',
                             'width': $rightCol.width() + 'px'
                         });
                     } else {
-                        // Absolute: wrapper pinned at bottom of column
                         $wrapper.css({
                             'position': 'absolute',
                             'top': (colHeight - wrapperH) + 'px',

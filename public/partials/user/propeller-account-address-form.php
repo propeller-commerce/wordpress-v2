@@ -7,7 +7,7 @@ use Propeller\Includes\Controller\SessionController;
         <input type="hidden" name="id" value="<?php echo esc_attr($address->id); ?>">
     <?php } ?>
     <input type="hidden" name="type" value="<?php echo esc_attr($address->type); ?>">
-    <input type="hidden" name="action" value="<?php echo is_numeric($address->id) ? 'update_address' : 'add_address' ?>">
+    <input type="hidden" name="action" value="<?php echo is_numeric($address->id) ? 'propel_update_address' : 'propel_add_address' ?>">
 
     <fieldset class="personal">
         <div class="row form-group">
@@ -113,7 +113,7 @@ use Propeller\Includes\Controller\SessionController;
 
                         <?php
                         $countries = propel_get_countries();
-                        $selected = 'NL';
+                        $selected = propel_get_home_country();
 
                         if (isset($address->country) && !empty($address->country))
                             $selected = $address->country;

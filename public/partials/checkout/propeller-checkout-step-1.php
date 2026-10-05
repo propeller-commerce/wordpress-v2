@@ -31,11 +31,10 @@ $id = wp_rand(1, 100);
                     <div class="row">
                         <div class="col-12">
                             <form name="checkout" class="form-handler checkout-form validate" method="post" action="">
-                                <input type="hidden" name="action" value="cart_update_address" />
+                                <input type="hidden" name="action" value="propel_cart_update_address" />
                                 <input type="hidden" name="step" value="<?php echo esc_attr($slug); ?>" />
                                 <input type="hidden" name="next_step" value="2" />
                                 <input type="hidden" name="type" value="<?php echo esc_attr(AddressTypeCart::INVOICE); ?>" />
-                                <input type="hidden" name="icp" value="N" />
 
                                 <fieldset class="personal">
                                     <div class="row form-group">
@@ -173,7 +172,7 @@ $id = wp_rand(1, 100);
                                                     <label class="form-label" for="country_<?php echo esc_attr($address->id); ?>"><?php echo esc_html(__('Country', 'propeller-ecommerce-v2')); ?>*</label>
                                                     <?php
                                                     $countries = propel_get_countries();
-                                                    $selected = 'NL';
+                                                    $selected = propel_get_home_country();
 
                                                     if (isset($invoice_address->country) && !empty($invoice_address->country))
                                                         $selected = $invoice_address->country;

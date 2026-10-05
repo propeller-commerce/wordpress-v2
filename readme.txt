@@ -1,10 +1,10 @@
 === Propeller Ecommerce v2 ===
 Contributors: Propeller Ecommerce v2
-Tags: b2b, ecommerce, propeller, graphql, wholesale, manufacturing
+Tags: b2b, ecommerce, propeller, graphql, wholesale
 Requires at least: 6.2
-Tested up to: 6.9
-Stable tag: 1.0.0
-Requires PHP: 8.1 or later
+Tested up to: 7.0
+Stable tag: 1.1.0
+Requires PHP: 8.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -109,6 +109,47 @@ Without these shortcodes the commerce pages still work (accessible by URL) but t
 
 If the catalog is empty, check that your API key is correct, the Channel ID matches a channel with published products and the Catalog root ID points to a category with products.
 
+== External services ==
+
+This plugin relies on the following third party services. Nothing below is optional unless stated.
+
+= Propeller Commerce API =
+
+This plugin is a storefront for the Propeller Commerce platform and cannot function without it. All catalog, pricing, cart, checkout, order and customer account data is stored on and retrieved from Propeller Commerce over its GraphQL API V2. The API endpoint is configured by the site administrator in the plugin settings.
+
+Data sent, and when:
+
+* On every catalog, product, search or filter page view: the requested category, product or search terms, the selected language, and the site's API key.
+* When a visitor uses the cart or checkout: cart contents, quantities, delivery and invoice addresses, and any order notes.
+* When a visitor registers, logs in, or manages their account: e-mail address, password, name, company details, contact details and addresses.
+* On every authenticated request: the customer's session token.
+
+This service is provided by Propeller Commerce B.V.: terms of service https://propeller-commerce.com/terms-and-conditions/ , privacy policy https://propeller-commerce.com/privacy-policy/
+
+= Google reCAPTCHA =
+
+Optional. Used only when reCAPTCHA is enabled in the plugin settings, to protect the registration, login, contact and price request forms against automated abuse.
+
+When enabled, the reCAPTCHA script is loaded from google.com on pages containing those forms, and Google receives the visitor's IP address, browser information and interaction data. On submission, the resulting token and the site's reCAPTCHA secret key are sent to google.com for verification.
+
+This service is provided by Google: terms of service https://policies.google.com/terms , privacy policy https://policies.google.com/privacy
+
+= Google Tag Manager and Google Analytics 4 =
+
+Optional. Used only when a GTM container ID or GA4 measurement ID is entered in the plugin settings.
+
+When enabled, the GTM and/or gtag.js scripts are loaded from googletagmanager.com on every page view, and Google receives the visitor's IP address, browser information, pages viewed, and e-commerce events (product views, cart actions, and completed purchases including product identifiers, quantities and order values).
+
+This service is provided by Google: terms of service https://policies.google.com/terms , privacy policy https://policies.google.com/privacy
+
+= Firebase Authentication =
+
+Optional. Used only when single sign-on is enabled and configured with Firebase credentials in the plugin settings.
+
+When enabled, the Firebase authentication library is loaded from the configured Firebase project on the login page, and Google receives the visitor's sign-in credentials and browser information in order to authenticate them. The resulting identity token is returned to this site and exchanged for a Propeller Commerce session.
+
+This service is provided by Google: terms of service https://firebase.google.com/terms , privacy policy https://policies.google.com/privacy
+
 == Frequently Asked Questions ==
 
 = Do I need a Propeller Commerce account? =
@@ -157,6 +198,39 @@ Visit the [Propeller Documentation](https://docs.propeller-commerce.com/) or con
 
 == Changelog ==
 
+= 1.1.0 =
+* Security: Firebase ID tokens are now verified before login
+* Security: closed a path traversal in the translations editor
+* Security: credentials are masked in the error log, including inside GraphQL error payloads
+* Security: cXML punchout logs moved out of the plugin directory
+* Security: cookies now carry HttpOnly, SameSite and Secure; the session cookie had no attributes at all
+* Security: the session-bound nonce no longer applies to other plugins' nonces
+* Security: dependencies pinned to stable releases
+* New: optional Mandatory European Legal Guarantee notice, off by default
+* New: bulk cost prices as an opt-in alternative to the standard bulk price table
+* New: stock filter on catalog listings
+* New: error log rotation, compression and retention, configurable in the admin
+* Intra-community supply is now decided server-side, from both the delivery and invoice country
+* Fixed: choosing a pickup location left the order with the customer's default delivery address
+* Fixed: the quick order Excel upload dropped the first product
+* Fixed: free-text fields such as reference were cast to numbers, so 00123 became 123
+* Fixed: attribute values were discarded when one language had no translation, emptying cluster dropdowns
+* Fixed: valueset descriptions resolved to the wrong language
+* Fixed: every page was rendered twice, duplicating its hreflang tags
+* Fixed: the XML sitemap could abort a cron run, and was never removed on multisite
+* Fixed: storefront pages filled debug.log with PHP warnings
+* Fixed: Mollie payments with a 0.00 amount
+* New: full-page cache compatibility, so anonymous catalog pages can be cached without exposing a cart or browsing history
+* GraphQL queries migrated off the API's deprecated fields, ahead of their removal on 1 March 2027
+* Fixed: the Propeller session was never started - the query was malformed and failed silently on every visit
+* Fixed: a failed order status change was reported as success, leaving the order created but never confirmed
+* Fixed: the XML sitemap never included a last-modified date for products
+* Fixed: an empty "payment methods on account" setting resolved to no payment method instead of the default
+* Fixed: a guest cart could be lost when logging in
+* Fixed: cluster structured data reported an empty product code
+* New: the products, categories and brands sitemaps can each be switched off in the Behavior tab
+* See CHANGELOG.md for the full list
+
 = 1.0.0 =
 * First release on the WordPress plugin directory after multiple successful customer go-lives
 * Full B2B portal with catalog browsing, customer-specific pricing and ordering
@@ -172,6 +246,12 @@ Visit the [Propeller Documentation](https://docs.propeller-commerce.com/) or con
 * WordPress Multisite support
 
 == Upgrade Notice ==
+
+= 1.1.0 =
+Contains security fixes and is recommended for all sites. Adds a database
+migration (0.9) for the legal guarantee setting, which runs automatically.
+Intra-community supply is now decided server-side - verify VAT on a test order
+if your shop's home country is not the Netherlands.
 
 = 1.0.0 =
 First release on the WordPress plugin directory.

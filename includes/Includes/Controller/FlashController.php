@@ -32,6 +32,7 @@ class FlashController {
         $flashes = [];
 
         foreach ($_SESSION as $key => $value) {
+            $key = sanitize_key($key);
             if (strpos($key, PROPELLER_FLASH_PREFIX) !== false) {
                 $flashes[$key] = $value;
             }

@@ -1,5 +1,6 @@
 <?php
-if ( ! defined( 'ABSPATH' ) ) exit;
+if (! defined('ABSPATH')) exit;
+
 use Propeller\Includes\Controller\PageController;
 use Propeller\Includes\Controller\SessionController;
 use Propeller\Includes\Controller\UserController;
@@ -9,7 +10,8 @@ use Propeller\PropellerHelper;
 
 $user_prices = SessionController::get(PROPELLER_SPECIFIC_PRICES);
 ?>
-<?php if (count($product->bundles)) { ?>
+<?php if (!empty($product->bundles) && count($product->bundles)) { ?>
+
     <div class="row product-bundles <?php echo esc_html(apply_filters('propel_product_bundles_classes', '')); ?>">
         <div class="col-12">
             <h2 class="product-info-title mt-5 mb-4"><?php echo esc_html(__('Recommended combo deals', 'propeller-ecommerce-v2')); ?></h2>
@@ -160,7 +162,7 @@ $user_prices = SessionController::get(PROPELLER_SPECIFIC_PRICES);
                                                 <form name="add-to-basket-bundle" method="post" class="add-to-basket-bundle-form">
                                                     <input type="hidden" name="bundle_id" value="<?php echo esc_attr($bundle->id); ?>">
                                                     <input type="hidden" name="quantity" value="1">
-                                                    <input type="hidden" name="action" value="cart_add_bundle">
+                                                    <input type="hidden" name="action" value="propel_cart_add_bundle">
 
                                                     <button type="submit" class="btn btn-addtobasket d-flex align-items-center justify-content-center">
                                                         <svg class="d-flex d-lg-none icon icon-cart" aria-hidden="true">

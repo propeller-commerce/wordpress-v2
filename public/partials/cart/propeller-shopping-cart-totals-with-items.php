@@ -56,7 +56,7 @@ $user_prices = SessionController::get(PROPELLER_SPECIFIC_PRICES);
                             </div>
                         <?php } ?>
                     </div>
-                    <?php echo esc_html(wp_kses_post(apply_filters('propel_product_surcharges', $item))); ?>
+                    <?php echo esc_html(wp_kses_post(apply_filters('propel_product_surcharges', $item) ?? '')); ?>
                 <?php } ?>
                 <?php if (empty($item->bundle) && isset($item->childItems) && count($item->childItems)) { ?>
                     <div class="product-child-items d-block">
@@ -124,7 +124,7 @@ $user_prices = SessionController::get(PROPELLER_SPECIFIC_PRICES);
                             </div>
                         <?php } ?>
                     </div>
-                    <?php echo wp_kses_post(apply_filters('propel_product_surcharges', $item)); ?>
+                    <?php echo wp_kses_post(apply_filters('propel_product_surcharges', $item) ?? ''); ?>
 
 
                 </div>

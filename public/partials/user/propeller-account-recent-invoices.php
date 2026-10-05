@@ -16,7 +16,7 @@ use Propeller\PropellerHelper;
             <?php if (!empty($invoices)) : ?>
                 <?php foreach ($invoices as $invoice) : ?>
                     <?php foreach ($invoice->attachments as $index => $attachment) : ?>
-                        <a href="#" data-action="download_secure_attachment" data-attachment="<?php echo esc_attr($attachment->id); ?>" class="quotation-item secure-attachment-btn" target="_blank">
+                        <a href="#" data-action="propel_download_secure_attachment" data-attachment="<?php echo esc_attr($attachment->id); ?>" class="quotation-item secure-attachment-btn" target="_blank">
                             <div class="quotation-info">
                                 <span class="quotation-number">#<?php echo esc_html($invoice->code . ($index > 0 ? '-' . $index : '')); ?></span>
                                 <span class="quotation-valid"><?php echo esc_html(gmdate("d-m-Y", strtotime($attachment->createdAt))); ?></span>

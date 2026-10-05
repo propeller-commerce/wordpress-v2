@@ -15,7 +15,7 @@ if (!empty($cart->actionCode)) { ?>
             </div>
             <div class="col-1 sc-remove-code text-end">
                 <form name="delete-actioncode" method="post" class="basket-remove-voucher-form">
-                    <input type="hidden" name="action" value="cart_remove_action_code" />
+                    <input type="hidden" name="action" value="propel_cart_remove_action_code" />
                     <input type="hidden" name="actionCode" value="<?php echo esc_attr($cart->actionCode); ?>">
                     <button class="btn-remove" type="submit">
                         <svg class="icon icon-remove" aria-hidden="true">
@@ -42,7 +42,7 @@ if (!empty($cart->actionCode)) { ?>
                 </div>
                 <div class="col-1 sc-remove-code text-end">
                     <form name="delete-actioncode" method="post" class="basket-remove-voucher-form">
-                        <input type="hidden" name="action" value="cart_remove_action_code" />
+                        <input type="hidden" name="action" value="propel_cart_remove_action_code" />
                         <input type="hidden" name="actionCode" value="<?php echo esc_attr($voucher->code); ?>">
                         <button class="btn-remove" type="submit">
                             <svg class="icon icon-remove" aria-hidden="true">

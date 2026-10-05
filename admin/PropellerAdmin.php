@@ -16,7 +16,7 @@ class PropellerAdmin
     protected $plugin_screen_hook_suffix;
 
     const PROPELLER_LOGO = "data:image/svg+xml;base64,PHN2ZyB2ZXJzaW9uPSIxLjIiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDU0IDY0IiB3aWR0aD0iNTQiIGhlaWdodD0iNjQiPgoJPHRpdGxlPmxvZ28taGloaS1yZXM8L3RpdGxlPgoJPGRlZnM+CgkJPGltYWdlICB3aWR0aD0iMzM2IiBoZWlnaHQ9Ijc3IiBpZD0iaW1nMSIgaHJlZj0iZGF0YTppbWFnZS9wbmc7YmFzZTY0LGlWQk9SdzBLR2dvQUFBQU5TVWhFVWdBQUFWQUFBQUJOQ0FNQUFBREhDY3dhQUFBQUFYTlNSMElCMmNrc2Z3QUFBdmRRVEZSRnA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRwNnF0cDZxdHA2cXRMeGY3WXdBQUFQMTBVazVUQUI0dUlnd0dwdnEzUXFuL3UwTWpDUnhYb3R6OGhoRnM1ZjdxTkViUC9YVURVK3pnV1V3QkZUVjhqcFdSaEc1TktoSUlKVTkyalFzbVJHcURsN1V3V0htTGxKS0hjVkVGSUQ5Z2ZwT0pXend2Vm9oL1owb1BCRWgwT3hjQ004UDJjMVJKbnVFdGFhMUhjTHIwOGIyQ09oaWQyWnRjSHczcmVESUhOOTFtdFBYSVk3eWt3dk9XRytmTnJ1Nzc0NmR0MC9uNHg2eTI1Q3pmc2ZKZjVoRFVXdmNLbk11WTZjVFYyaHFyRnFPL0o4eXdQZWp2UmJPUXNxVXIwS0dxYTg0VTJONTlPWUVUaGNtNWdKcnRRY3BsMWhrT2Nvd3g4RlZkdUo4a1B0c29ZcjVvUzljaFpFNUFPQjNBcURZcFh1TFN4dEhGajVuQmQ2OXZlNkI2WVlMaEdCWUFBQkcyU1VSQlZIaWM3WnQ1UUJSSDFzQzdGWlF4QzVoRkJWRU14RGlLSnhvRnhSakpZVUFTbFNnR0FpT0tSdU9CRWhHSllGQ09GVHlEcmtGUlVjRk5BZ1pFRk1Yd0tZR2c0aEV4RVFsWjhZTDFpSkxnc2RHb0t3azdmVlc5NnE0Wm1tOW4vYjUxNS8zUi9icnUvazExMWF0WE5TenpYeUFzaTlYZitKdkY3emkyOVdPVDFtWEt3djYvU2hzQTlDRi8wd0NnamIrWnNxNy9DcUR0QU5CNy9NMGE5dEMvbTdJdU0xQXowSmFMR2FpSnhRelV4R0lHYW1JeEF6V3htSUdhV0o1aW9MYnN2Y1luV3lNblR5blE5cXhlSG1qWW41NWNsYUk4bFVBNzZXbHlMYmRscnoycEtwRThqVUM3c213RHIzUmdhNTlRbFZpZVFxQXU3RTFCY1dpNDgyUnFoUEwwQVgzaFIxRnA3SGIraVZSSXl2OHhVQzNMTmxxeW9ueXJxcFJCWE5MYkZGWWVYTVRkOWhkK2tSSWVWK0Y4N05STHF2M1FnUHMxelNiMzVsTCtkTitGdmRHWmZkUlVSRW5SY3FCYTFwVTkvZUkvZnIzaHlyTG50VjgwMzJhOUJPUk81Sm9RWEk5Q0xseldYM1RzbFc1c3JoaGlYKzkvc0Y2QklQUXFVcDIyNlMrV2czdXpXUXpqZGxSZWd3M0w3bW5UQUVMc2ZOUGtoVm40M1pWVXpWNHVVOTFBbHMyUWF0S2p5cmdyendKRjYzdTNQWnNyMWFFSjBXZjQ4Vk41b3BZQ2pYclVkTWRtdS9RVXR1NER0dWkwUEUxNE5WSnJ1WjRVdys3eDI5SEFSTENUOGxERTVBMk0xblVBdTVySTZPL0NmaXg3cFlRVlNGMFV5ekJCVjM1NHdPa3lvTGJqdTdOSnNsWXN6bEIwdUdRMlVWS1hiSzFoZWsxbDQ0ajQrSHMzdHhnMlhWLzJhYnVhNUdIRFJ1WWNrNlZxR2RDb3ppd2JJMjlrOWVrVFpOQzhyVWhkRWNZd1BtUHFlVzR5b0lOY1hsdW9hSFR5USt0WlJBQUJWS3VadFVEUVNhQzk1clB6NVNXbFJDbG5KQUxvd05mWmNFV0twQXNOclJTZGpoZEx0MXUvVXI3WHNNSVBwaEVCTFFKcS9iakpRbGxta2xYMU9pS0FCTHE0KzF4Qko0SG1MbzJpTmp6UytjdWQ0SkVBT25Qb0hGR0hRRE8vektPMGF0cWZ1YXVPb0FPQjN1MFY4WUJXZitQN2Y2WUZ0MThSUVcwdXc2U1ZiWUdQTFFCcXVjQXhtbDVtMHVGYytFZ0FEWHBKNm9jRVVEWjBtNEVHMnF6U2dTY0k5R0h2R1pJT2dHWmFUcWVVa2g1ZHE3LzJpbU1EUUNBQW10NDYxRUQ5VE5OajVXUzJzU0xMVUhMR3Z1Y0I4S1FlcUhabXJNRXltY1hWb0N0QW9QWXpIMG82QVZSRDdSNkNaRTdEQXlrQW12aGNDTkl4MER3VzhwY2syWnJqNVJFZHZLd0l2QzBBYXNNWU5tQVNuU2FTQWRwVjdMdUdtOHRrczIvaEI5VkFvMGErWTZSTUptY2MvbGtCMEZ4MkF0SUpvRVpsMmszMDFRT2dWbTF3YXhEUUl2WnRXZ241MXlmcnI1NkIwWXgxYTd6OEJFQ05pZDFvTzNLR0MrKzJ4R2lHVlhmeHA2c1dhTXlyNDR5VzJkaXpQK3FqQUdpQ0phNUtQZENZb2EraEFsWlFVMGhBUHhnN2hoYWR2VFZmZnkxaDM5UmYxMVNnTVU0bFVDWSs4NWRhOEdpeGVuRXpHWmJ2UXlhcFNxRGFmbDgyVTJib0tFUWNBSVdpSGloVDZOVWthc2FCMnU2YzBVQ0wzclZkMzhXMTZUbytjc0hGejhSZ3RVQ1owSUFSNE9tSU54R3BpYlN5WDN5VENMSVpzbGRTVlFLZDZrY09JaW5hNzZ3K0lvZkJCZDdEUmExRlFCTnFmb3E4MVAzb1VqSzBlSVE0Z2hnSG12SVJHUnpUM3NWdVVYaHI2LzJyOUE5K1hUS0UwQkozTVpvR3RMVGt3RDlZSHl0Wi9WdUNzSDVxSkl3cGk3RFhMMmEwaVQzWWwwQ28vM3czVVZNSDlFd0o3UFF4bTIrUDFYL2Z0cjgvY29EOTQxaC9VVkVQZE0xdzlxMWFUc25aM21FbnRIMGEzODRXRkJwUXV3UEhpdmxKTjdrUC9KblgxVy9vdzM5NXVnNXJ1VnZpY3FtdzBmbUNvZ0JxbjFBb21KMFdsU1dOaElGOXlsWFNMS3BlQkJtQ2wwdHpSV2FKSnpCK3YvSVFGVlZBdFM5OGkrZUQrREdzVmxTMSs0L1B4SW5QYkJPSGNocFFtME1GNVFxZ1pibkpTTGZ3U3ZZQ1VidVdDcXNGQlZETlIzWDNXeFY0OFYveHlWZHdlSkpIVmdOaGRQWmFKQm10ekJjN2hFbE9EclFza0VXcktZc3VnWitBcUdWcmEwWHQyVWc4UTVYT09nWFNqUExDTVFXenpnbUtLcURCclhmaEYvcTRhaVZPY1BIdm9PTi8wMXU0SzRCcW1wcGVkQ3JmS2dkNmVpc29pWEYyMWMzQVQ2a2RCRk5FRHJUTTZ3RmFITm9rNGs2Vit2SkEyYUkxQkxlWmNSUjhLVEtnMnp1K0FoK0QzT0ZuK0xKb2JubW45VVZoamQ1N1lZYUEwcmJvQzIwODV5d29xb0RHcCtFT3VqU2JXTHN2M0lXSDU0Vnh3bDBPdEN6aUI5NHJJZ002eUpkY0orZ3FSMlRncHo0bitac01hT1pVWUQ3MnU0UlVqWHQxTFZrcFUxY1ppUFRIem54UEpJSHViM3FGekRFc0VIejFNMUtFdTAxc0hBcUxqaU5YK2lYZDBjREFiQmV0U2xWQU4rRmwxNnByeThoV2dDa3dhWm5nVFpJQlhlN25KRlpBQUQwWi9CMGpreDFnSFg5a0lIOGpnUmFIQTdkQjVsWDh4ZVg0eXN0aW1LdWVxUDlZaC9KakN3RTBlVUlYZVk3bmZzWjYwdWRDVlpYRFVGQjhrS01zdzJsc0RKeUpFUnh2YW9CbWZvVlhsczdmeThxMHpNTWRvZm81L2tZQzNWMHF2VGNKZEpweXpleHpCdlMvcnZ5Z1JBQmRrM0lPUEYzVEluWEhIMldkalcvWlhuK2tlKzNucmdUUVRhR0tGYWJsTGpESjllZjlTTjV4cjZPUTl5MVd5akw0MUtEdjAvK00wRC9VQUkzY2lFT2V4ZjVKcVJvOEZSUUpBeW9CdExScloxUUJCQnE3bkxJL01YOHoxc2Z3OHp3RTJ0ai9HNWpZSGYyMlNhc1VyZUlrTHhLOTdvYzFYQ3NoME9TTDY1UTUzRUYzbWNzYkNUZUs4Y0N1ZE9kazlzZFRTSTNRNGRVQWJXT0pBdXlXa3M0cWh2am1kWnY0R3dIMFFFZ3RxZ0FDelEybitNZjNBUE52U0NsM2hVRFhGMzhHMHVyV1BDK3BTeHdtSzh2U0d5RkhYQ1IxVFQvT1NJWkFqd3loZUQ0MXoyRGJ1dTB0N3ZyVGk5Z3lIRlNseU5BS2VTcVlpUm44VFEzUWJYTlJ3SlRQRldXT3owWnFRU1EvWVVHZ29YRWRjQVVRYUcraXQ0bGltNENuQldHVWgwQTl2b0pwRjI1REx6T2duRklXVjBTcE5GWk5pZWpPa0VCZjJVZkpjQ01iVC9RVGpuTy8rTWhUbEdSVUVZZHhGVUIxclFubm5CRXA3TXdQYXhEb2hDdzhVaEZBYXhSVEFpY2ZwU0IxeVlmY0ZRTEZ4alluNDc2UjdLUklCOUlwamNTbVFKcXJiQ3E0K1FRQ2ZXTTNKVU5tT1I2L2xwVnpzOHdvQTcrVlVuYU40ZDlVQmRCTzk5V1dtVFdFSHk4aDBHNC9ZSjBBR2tTNFpTVzVqSTArMit2Y0ZRTE5JOWJVMVN1azM5a2huVElsY2FJTlFRdUhLRzV0Q1lDaTFSTXB2ZXVRT2orWk93OWZQb3BldEZKV2ZzMVA4eXFBRGoycnRzelFtem5jRFFEVi9OQVJSeE5BWjYraWxRQU1OUDlNN2dxQTJuUWp0bG9hdGt2cjd5T1YxQ0ZVTHl2akpjM3pJRU1BalhFZFQ4c0Ftdjd1S1c3YUxweElTMGFUU3hkNFg0WUtvQzlYcUMzVHYreXlyRlZ4aThEZkhnaWdGeDFvSmVRSEl6V0ozL0VCUUtla0VrbDlUMG9UeVBwUEZQdUVvaHhDSGpCK3ltZ2U2SWxYa1hwbEp6ZVF2SGJjUU5FS21YQ0N0K2xVQUZYdGRHTlM1OS9tYnRBZmVocE16QVRReXU2MEVnQy9rMzFrQWF0bUUwbGZtQ3ROWUpKTnJaVGp5Sy9LejFzQWFMSWxkZHc5T3hTcGF6STRsdTV5dTl1Z1JBL25CeDRWUUtjclozWURrdXJPcitZQlVLdVZ3TXdpZ0w2K2gxYkM3YTVJWGNQN1hRRFFRc0tOeGt5MGwzYXpiWDlzWXFoaVVZamMrWjI0YndkdWdaVDFvR1R3L3VZUjB0LzM0TGFqWkw1UUk4SzI0OWVKS29CZTZhVzJ6SmdwL05RTmdPNS9IVmg3Qk5DMXRLMDFuVzBHMHFONVh5ZmNBaUY5eVg1dlNMdC9kbm1ENmUwSmQ1ZXNjczEwYm5xQ3N6dy9xTW9sT0JYYkhuL3N5QTBrOXZkUVFIYThBV05Da00yM2VjTmFCVkNMdGppZ2FiMnhNb3RZM2sybUN1Z20ydDVhTkZpT0NsYW5ZYUNaTnFpRUZhdHJxZTBaanpZbXNrSzRkUmtFV3JWb3B6TEQ0WXZJNWNjc1NPQ3VkYjFSUVB6OXBjb2NDbEZqMkR0aXgxaTB6RVZPRlZWQWx5UlJqcjI0L2czcm8zbXJ5REJRc0lBTG02WmxLQUsrK04yTHVPNEdnV2E1VTJaRjZCMFJmdEJXYTdGTHpFVzVVbEtLR3FCMzhIZGdQNFR5dThwRkZkRGs0OHFoT1NvWGJOVmM0RzFhSTBDTHh5TFZyU3V0V2ZIcjBVSXlrRzhTQkdwVFphZklvRTBEVzM3Zk8zUFhrdmR1b0pEcitZYk1NeUJxZ1BhOWpFUG9jd2twcW9BeVZZR3lFenlFcTR4Si9veVBOZ0owYUIzeVRXWEhVMWFJUCtlam96YVJwVi96WlVKdlU5b29SUmZ0K2h2d2RvMy9DM2ZWUFlQWFRvM3RiaXRyQ2ZqdUhQR3NCbWdRZ0ppZlR1a0xINndsSHRVQlRTcjlYdVllOFh0K0UzNG9FM1p5akFEVmJVQitMR2I5ZXNWWlNHOW5qR0wzWFA2dENhQjJmbkwvNGRGejJHbkIyTGNYak51M0szQzE2U2ZXTW5JNVlqSGxyL0JaRFZEdmNmaFVWK2s3b0x1S2NyaGZ4U3pJUmgxUTVxUWZlY2l6NURKNEgybk5hZ1FvbzJtRjlhMm5aYjdLbUt0Z0MwVDB4SkFlZXp2UGJDSkhWSGQ0ZkVuYStSKzRGdml1YzBmTG1zRE0yc0ZFMWgrb3hRR3FQUGEvZ0kvRDlrMzVJcHo3dEQ1OGJUZ09VQW1Vc1krRjU4SW05WUMrNUxCSndxcmVHRkJkS3ZhZ3owZ2hvZ0phandiYmgyRlhoZVdGYkU4cHRhNFFqenJhZld0M2d3OWVzMWxhU2ZWdEFNRUxFZ21UZDZkTHRkNHNzRHVZZ0pjdnFvQWV2b085OGt4czFwdndvSXJsalJ6dWlPRjZIODlhS1VndFVDYlp6ZUV0c1d0M0NwazVBRVp0bkNzWUFjYUFNaTV6SkVNbTVnNTBEUVRrem5HRTZNYUtKNzNrdTU1VFZoemRKdjZrRnEvbUVQc2JhWk1rYmRJNkp4QmUwUE5MdEZUWnVqeCtnUUNvZmpqYXpsRUZOSk9GSm0ycDcrTk8waGNlY0s2cnYyQzZoVTA1S2MyQnFvSHFPMm1YSXI5TWk3R3BxWjIzRW9lM1VpNkxmaUtqUUpsemcwVGxvQ2QzclF6ZjRENXZTcFRUL0RTNEk4d1VIQko3Z1BLZ1F5Zzc4VSt1UmRkRzFIMWFUQmlaalRPeFAvL1hqakFtZnZEc2pvZDM1amkrRjN2K0RVZVVwL1RJWDBSL2dycUREbTVidkdDaHNZUFBsdTd0dUh0ZS9KRjJEbWl6dnpIZlYvd2NXZ0JVYjc2TTk2NXV2VUorRmkvd3FtaVRHd2ZxbGlCc0FxV3Y1aHc0WFVabkpYa1czM2FkUXlZS3Jma2ZVYU1leFluVVBoandrdnlBNldkUmVGSTQrdmhOTXRLLy84UkR6MWVmSUx6RU1Uc3JCVVVkVU9jWmFlVGJhTnFVbFdudS92SXgwYTIyeEFtdGFCRlFxaFRXUzE0ejQwQ1p1aVhjYXdsSGkzUmJPaWdUNkNNdnZ5ZE45NnJQTnNXTTZ3dWUvQTVRRHZUS3BMQmEvSWhWbm0zcWRMbFQ4ODI0SmE1Ui8yV2c2NHB5SkxVWm9Jei9hZjFhb09JRU45cTR6S2VkQjA1S2QwUUxVTFZBSStlUlJuOXhYa1l6T1ZJY3BTT2lhbzh6WHJrbzYvY0tzWnNnVGJUL0tsRE5ZbnhvcURtZ3VzcUlPYUdMT1lOMFlLbDgxNXlUNUxvUzdDeFZDVFRwL3Rma0gyWnNDMFlaNzZQSlZXaTdWdldCMjJoYjQ0MnhpYnNsZFJCVlFMTU1uZ25XUEsvRkpubHpRQmx0L3U2RlUvWHB0UnQxbERQSm1tdkRnUE1aQXIyaU5YaUcydVdLM00zZ2ZXdk9IR3BTUVNKL3grV3FQeEplWkVVNW5ZSEU3cm5seUJKVkJYUkl1UU1WRUpNZE5oUllwODBDWlpqd09aeHJ4Ty9zRFdWVTdQVFpjR0VIZ1U3N2FnYjlId1B4Kzc1VnVtMmM3NFp1b3FRVjJ4Z0lOaHhiOEtlRnZCOVhHSGdsZmY4YzdJcFhLcXFBUnZnTXlLWDk2b1hMQmtNelZ3VlFRZnJVS2hzMWZSTHBSWVpBNzFUMzJFQnp4MW5YVHFZNVdyUzlCOUZQcWpMeGwyeXZnR04vTGZsYlRVK25TK1RCWFNSWnZuYmdWMVVITkpIcGtnalhtcnhvT2w0bnU0ZGFvSWZmVm56QlpRbldzcjhjRVVBdG1hSmppbzNDcEttVncrVmhrbHcvRmtJSi9iVDBBT0dTYU5rZnYzbzYrVkIrMVZJM0QyS1hUQzFReHR1OXdTVU9CNTJzU1Q4cVA1OXpFRk04YXNTNWJma3pPU09sTGloUHVhM29hVEtnektCV2liZkFFVXIva2Rvd3hRRTJJQUZCNjZiL0ZmNzNMeW1oUExpWDdFZnJpejNHNDl2d3QzRGdRM3RYc1ZsVHN6Uzlod1hzS3BzditqWEl0c1ZuNGMwZjUzUEFoYWdBcW4rbHRoZml4dXo3azFWaWllZUQzQTQraW5NK1RNK3ZrWHJEVFJHTEJCMGNzOXRWTS9yZWI1T0doanRSVXNtQjZ0dm4rYWgrZG5HaDFjT3FvdW5Id3VJTTdPOWpLWms2TUtSZG1mUDVuTVRSOTNhVUZMWHRyamhQZEJSdlBvNFVISHVEQ25Gc09HVTRzZlIxSEhmY3EyS04xY1RNeCtuRC8vQmVqdUlRMnp2WUw3YThFTlJJQWNxSng3QjEzaGtqbnpHMEZheEcya2NuaUZyVlk1dkRxeFdPVmxHVVFEbXhkYWp4THZyaVZ4WE9ZMEVzbjExLzZteUc0VnIrTjZMTER2amN1MTl3UldKdFMzSVpBR29DNlRkWkhJa0tEaVliU1VZSCtwOHIvemFnN0I3UnFFMXJFMkFzblJtb09ySDluRCtvWnhleC8zeXQwWVJtb09wazJMdDZFejFteUw2MjFPTlNRTXhBMWNuR1QrYUZCbDFvMi93a1lRWnFZakVETmJHWWdacFl6RUJOTEdhZ0poWXpVQk9MR2FpSnhRelV4UExVQVMwQi85d0twKzc1L252Rlk0UUc2UUY5alNUOEQ1Ri9Bc25NbFBjYWQ5QWRBQUFBQUVsRlRrU3VRbUNDIi8+Cgk8L2RlZnM+Cgk8c3R5bGU+Cgk8L3N0eWxlPgoJPGcgaWQ9IldISVRFIj4KCQk8dXNlIGlkPSJWZWN0b3IgU21hcnQgT2JqZWN0IGNvcHkiIGhyZWY9IiNpbWcxIiB4PSItNzQiIHk9Ii03Ii8+Cgk8L2c+Cjwvc3ZnPg==";
-    const PROPELLER_MENU_POSITION = 2;
+    const PROPELLER_MENU_POSITION = 56;
 
     public function __construct($propeller, $version)
     {
@@ -358,6 +358,31 @@ class PropellerAdmin
                     $sso_data = isset($data[$sso_provider]) ? json_encode($data[$sso_provider]) : null;
                 }
 
+                // PropellerUtils::sanitize() leaves a value whose first character is
+                // '0' untouched, so "never" arrives as the string '0' rather than an
+                // int. is_numeric() first, because a bare (int) cast turns anything
+                // unparseable into 0 - which here would read as "keep logs forever",
+                // a real setting the shop never chose. Anything the select cannot
+                // have produced falls back to the column default instead.
+                $purge_logs = isset($data['purge_logs']) && is_numeric($data['purge_logs'])
+                    ? (int) $data['purge_logs']
+                    : 3;
+
+                if ($purge_logs < 0 || $purge_logs > 6)
+                    $purge_logs = 3;
+
+                // One column, three flags. Three separately named checkboxes rather
+                // than a sitemaps[] array: the admin form is posted through
+                // serializeObject(), which hands a single checked box back as a
+                // string, and jQuery then doubles the brackets on a real array.
+                // Stored as the enabled names so the generator needs no index map.
+                $sitemaps = [];
+
+                foreach (['products', 'categories', 'brands'] as $sitemap_type) {
+                    if (isset($data['sitemap_' . $sitemap_type]))
+                        $sitemaps[] = $sitemap_type;
+                }
+
                 $vals_arr = array(
                     'wordpress_session' => isset($data['wordpress_session']) ? 1 : 0,
                     'closed_portal' => isset($data['closed_portal']) ? 1 : 0,
@@ -384,7 +409,8 @@ class PropellerAdmin
                     'lang_for_attrs' => isset($data['lang_for_attrs']) ? 1 : 0,
                     'lazyload_images' => isset($data['lazyload_images']) ? 1 : 0,
                     'anonymous_orders' => isset($data['anonymous_orders']) ? 1 : 0,
-                    'pdp_new_window' => $data['pdp_new_window'],
+                    'show_legal_guarantee' => isset($data['show_legal_guarantee']) ? 1 : 0,
+                    'sitemaps' => implode(',', $sitemaps),
                     'icp_country' => $data['icp_country'],
                     'onacc_payments' => $data['onacc_payments'],
                     'default_incl_vat' => isset($data['default_incl_vat']) ? 1 : 0,
@@ -404,6 +430,7 @@ class PropellerAdmin
                     'gtm_key' => $data['gtm_key'],
                     'use_cxml' => isset($data['use_cxml']) ? 1 : 0,
                     'cxml_contact_id' => $data['cxml_contact_id'],
+                    'purge_logs' => $purge_logs,
                 );
 
                 if ($data['setting_id'] == '0')
@@ -517,29 +544,37 @@ class PropellerAdmin
         $sitemap = new PropellerSitemap();
         $valuesets = new PropellerValuesets();
 
-        add_action('wp_ajax_save_translations', array($translator, 'save_translations'));
+        add_action('wp_ajax_propel_save_translations', array($translator, 'save_translations'));
 
-        add_action('wp_ajax_scan_translations', array($translator, 'scan_translations'));
+        add_action('wp_ajax_propel_scan_translations', array($translator, 'scan_translations'));
 
-        add_action('wp_ajax_generate_translations', array($translator, 'generate_translations'));
+        add_action('wp_ajax_propel_generate_translations', array($translator, 'generate_translations'));
 
-        add_action('wp_ajax_create_translations_file', array($translator, 'create_translations_file'));
+        add_action('wp_ajax_propel_create_translations_file', array($translator, 'create_translations_file'));
 
-        add_action('wp_ajax_restore_translations', array($translator, 'restore_translations'));
+        add_action('wp_ajax_propel_restore_translations', array($translator, 'restore_translations'));
 
-        add_action('wp_ajax_load_translations_backups', array($translator, 'load_translations_backups'));
+        add_action('wp_ajax_propel_load_translations_backups', array($translator, 'load_translations_backups'));
 
-        add_action('wp_ajax_save_propel_settings', array($this, 'save_settings'));
+        add_action('wp_ajax_propel_save_settings', array($this, 'save_settings'));
 
-        add_action('wp_ajax_save_propel_pages', array($this, 'save_pages'));
+        add_action('wp_ajax_propel_save_pages', array($this, 'save_pages'));
 
-        add_action('wp_ajax_save_propel_behavior', array($this, 'save_behavior'));
+        add_action('wp_ajax_propel_save_behavior', array($this, 'save_behavior'));
 
         add_action('wp_ajax_propel_destroy_caches', array($this, 'ajax_destroy_caches'));
 
         add_action('wp_ajax_propel_flush_rw_rules', array($this, 'flush_rw_rules'));
 
-        add_action('wp_ajax_propel_generate_sitemap', array($sitemap, 'build_sitemap'));
+        // build_sitemap() is also called by sitemap-cron.php and the Yoast sitemap
+        // filter, where no nonce exists, so the guard lives on the AJAX entry point
+        // rather than inside the method itself.
+        add_action('wp_ajax_propel_generate_sitemap', function () use ($sitemap) {
+            if (!isset($_POST['nonce']) || !wp_verify_nonce(sanitize_key($_POST['nonce']), 'propel-ajax-nonce') || !current_user_can('manage_options'))
+                die(wp_json_encode(['success' => false, 'message' => __('Security check failed', 'propeller-ecommerce-v2')]));
+
+            $sitemap->build_sitemap();
+        });
 
         add_action('wp_ajax_propel_sync_valuesets', array($valuesets, 'sync_valuesets'));
     }

@@ -55,18 +55,18 @@ use Propeller\PropellerHelper;
 
                             foreach ($paymethods_array->posts as $post) {
                                 if ($order->paymentData->method === $post->post_title) {
-                                    echo esc_html($post->post_excerpt);
+                                    echo esc_html($post->post_excerpt . ' - ');
 
                                     $matched = true;
                                     break;
                                 }
                             }
 
-                            if (!$matched) {
-                                echo esc_html($order->paymentData->method);
+                            if (!$matched && !empty($order->paymentData->method)) {
+                                echo esc_html($order->paymentData->method . ' - ');
                             }
                             ?>
-                            <span class="symbol"> - <?php echo esc_html(PropellerHelper::currency()); ?>&nbsp;</span><span class="order-total-subtotal"><?php echo esc_html(PropellerHelper::formatPrice($order->paymentData->gross)); ?></span>
+                            <span class="symbol"> <?php echo esc_html(PropellerHelper::currency()); ?>&nbsp;</span><span class="order-total-subtotal"><?php echo esc_html(PropellerHelper::formatPrice($order->paymentData->gross)); ?></span>
 
                         </div>
                     </div>
@@ -75,9 +75,9 @@ use Propeller\PropellerHelper;
                     <div class="row align-items-baseline">
                         <div class="col-4 col-lg-2"><?php echo esc_html(__('Shipping costs', 'propeller-ecommerce-v2')); ?>:</div>
                         <div class="col-8 col-md-10 order-paymethod">
-                            <?php if (!empty($order->postageData->carrier)) echo esc_html($order->postageData->carrier);
-                            else echo esc_html($order->postageData->method) ?>
-                            <span class="symbol"> - <?php echo esc_html(PropellerHelper::currency()); ?>&nbsp;</span><span class="order-total-subtotal"><?php echo esc_html(PropellerHelper::formatPrice($order->postageData->gross)); ?></span>
+                            <?php if (!empty($order->postageData->carrier)) echo esc_html($order->postageData->carrier . ' - ');
+                            else if (!empty($order->postageData->method)) echo esc_html($order->postageData->method . ' - '); ?>
+                            <span class="symbol"><?php echo esc_html(PropellerHelper::currency()); ?>&nbsp;</span><span class="order-total-subtotal"><?php echo esc_html(PropellerHelper::formatPrice($order->postageData->gross)); ?></span>
                         </div>
                     </div>
                 <?php } ?>

@@ -27,9 +27,22 @@ class AddressAjaxController extends BaseAjaxController {
 
             unset($data['action']); // remove action from the params
 
+            if (isset($data['country']) && !propel_is_country_allowed($data['country'], 'address_create')) {
+                $postprocess->status = false;
+                $postprocess->reload = false;
+                $postprocess->error = true;
+                $postprocess->toast = true;
+                $postprocess->message = propel_country_not_allowed_message('address_create');
+
+                $response->postprocess = $postprocess;
+                $response->object = $this->object_name;
+
+                die(json_encode($response));
+            }
+
             $this->address->set_user_data(SessionController::get(PROPELLER_USER_DATA));
             $this->address->set_user_type(UserController::get_type());
-    
+
             $address_response = $this->address->add_address($data);
             $postprocess = new stdClass();
             $response = new stdClass();
@@ -75,7 +88,20 @@ class AddressAjaxController extends BaseAjaxController {
 	        $data = $this->sanitize($_POST);
 
             unset($data['action']); // remove action from the params
-    
+
+            if (isset($data['country']) && !propel_is_country_allowed($data['country'], 'address_update')) {
+                $postprocess->status = false;
+                $postprocess->reload = false;
+                $postprocess->error = true;
+                $postprocess->toast = true;
+                $postprocess->message = propel_country_not_allowed_message('address_update');
+
+                $response->postprocess = $postprocess;
+                $response->object = $this->object_name;
+
+                die(json_encode($response));
+            }
+
             $this->address->set_user_data(SessionController::get(PROPELLER_USER_DATA));
             $this->address->set_user_type(UserController::get_type());
 
@@ -116,6 +142,10 @@ class AddressAjaxController extends BaseAjaxController {
     public function delete() {
         $this->init_ajax();
 
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
+
 	    $data = $this->sanitize($_POST);
 
         unset($data['action']); // remove action from the params
@@ -150,7 +180,11 @@ class AddressAjaxController extends BaseAjaxController {
 
     public function set_address_default() {
         $this->init_ajax();
-        
+
+        if (!$this->validate_form_request('nonce')) {
+            wp_send_json_error(['message' => __('Security check failed.', 'propeller-ecommerce-v2')]);
+        }
+
 	    $data = $this->sanitize($_POST);
     
         unset($data['action']); // remove action from the params

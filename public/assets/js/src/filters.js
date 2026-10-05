@@ -3,9 +3,17 @@
     Propeller.Filters = {
         sliders: [],
         slider_running: false,
+        enumValuesetCache: {},
         init: function (initNumericFilters = true) {
 
-            $(document).off('change').on('change', 'form.filterForm input:not(.numeric-min):not(.numeric-max)', this.filters_change);
+            $(document).off('change').on('change', 'form.filterForm input:not(.numeric-min):not(.numeric-max):not(.stock-quantity-input)', this.filters_change);
+
+            $(document).off('click', '.stock-toggle-btn').on('click', '.stock-toggle-btn', this.stock_toggle_click);
+            $(document).off('click', '.btn-stock-quantity').on('click', '.btn-stock-quantity', this.stock_quantity_step);
+            $(document).off('change', '.stock-quantity-input').on('change', '.stock-quantity-input', this.stock_quantity_change);
+            $(document).off('keydown', '.stock-quantity-input').on('keydown', '.stock-quantity-input', function (e) {
+                if (e.key === 'Enter') { e.preventDefault(); $(this).blur(); }
+            });
 
             $('a.btn-active-filter').off('click').on('click', this.active_filters_click);
             $('.btn-remove-active-filters').off('click').on('click', this.clear_filters);
@@ -15,9 +23,10 @@
 
             $(document).off('propeller-search-success').on('propeller-search-success', this.init_filters);
 
-            $('#pdp_new_tab').off('change').on('change', this.pdp_behavior);
 
             this.expand_filters();
+
+            this.enum_init();
         },
         init_filters: function (event, filters, active_filter) {
             Propeller.Filters.redraw_filters(filters, active_filter);
@@ -32,12 +41,51 @@
                 try {
                     // https://refreshless.com/nouislider/
 
+                    var minName = $min.attr('name') || '';
+                    var sliderKey = minName.replace(/\[from\]$/, '') || 'price';
+                    var storageKey = 'propeller_slider_bounds_' + sliderKey;
+
+                    var apiMin = Number($($el).data('min'));
+                    var apiMax = Number($($el).data('max'));
+                    var appliedFromAttr = $($el).data('from');
+                    var appliedToAttr = $($el).data('to');
+                    var appliedFrom = typeof appliedFromAttr != 'undefined' && appliedFromAttr !== '' ? Number(appliedFromAttr) : null;
+                    var appliedTo = typeof appliedToAttr != 'undefined' && appliedToAttr !== '' ? Number(appliedToAttr) : null;
+
+                    var saved = null;
+                    try {
+                        var raw = window.sessionStorage.getItem(storageKey);
+                        if (raw) saved = JSON.parse(raw);
+                    } catch (e) { saved = null; }
+
+                    var widestMin = apiMin;
+                    var widestMax = apiMax;
+                    if (appliedFrom !== null) widestMin = Math.min(widestMin, appliedFrom);
+                    if (appliedTo !== null) widestMax = Math.max(widestMax, appliedTo);
+                    if (saved) {
+                        widestMin = Math.min(widestMin, Number(saved.min));
+                        widestMax = Math.max(widestMax, Number(saved.max));
+                    }
+
+                    try {
+                        window.sessionStorage.setItem(storageKey, JSON.stringify({ min: widestMin, max: widestMax }));
+                    } catch (e) { /* sessionStorage unavailable */ }
+
+                    var sliderMin = widestMin;
+                    var sliderMax = widestMax;
+
+                    $min.attr('min', sliderMin).attr('max', sliderMax).data('min', sliderMin);
+                    $max.attr('min', sliderMin).attr('max', sliderMax).data('max', sliderMax);
+
+                    var startFrom = typeof $($el).data('from') != 'undefined' && $($el).data('from') !== '' ? $($el).data('from') : sliderMin;
+                    var startTo = typeof $($el).data('to') != 'undefined' && $($el).data('to') !== '' ? $($el).data('to') : sliderMax;
+
                     var slider = noUiSlider.create($el, {
-                        start: [$($el).data('min'), $($el).data('max')],
+                        start: [startFrom, startTo],
                         connect: true,
                         range: {
-                            'min': $($el).data('min'),
-                            'max': $($el).data('max')
+                            'min': sliderMin,
+                            'max': sliderMax
                         },
                         format: {
                             from: function (value) {
@@ -57,21 +105,31 @@
                     slider.on('set', function (values) {
                         if (!Propeller.Filters.slider_running) {
                             Propeller.Filters.slider_running = true;
-                            var slug = $($el).closest('form').find('input[name="prop_value"]').val();
+                            var $form = $($el).closest('form');
+                            var slug = $form.find('input[name="prop_value"]').val();
+                            var $typeInput = $form.find('input[name$="[type]"]');
 
-                            Propeller.Filters.apply_filter(
-                                [
-                                    {
-                                        name: $min.attr('name'),
-                                        value: values[0]
-                                    },
-                                    {
-                                        name: $max.attr('name'),
-                                        value: values[1]
-                                    },
-                                ], slug, true, function () {
-                                    Propeller.Filters.slider_running = false;
+                            var slider_filters = [
+                                {
+                                    name: $min.attr('name'),
+                                    value: values[0]
+                                },
+                                {
+                                    name: $max.attr('name'),
+                                    value: values[1]
+                                }
+                            ];
+
+                            if ($typeInput.length && $typeInput.val()) {
+                                slider_filters.push({
+                                    name: $typeInput.attr('name'),
+                                    value: $typeInput.val()
                                 });
+                            }
+
+                            Propeller.Filters.apply_filter(slider_filters, slug, true, function () {
+                                Propeller.Filters.slider_running = false;
+                            });
                         }
                     });
 
@@ -100,22 +158,34 @@
             }
         },
         handle_min: function (e) {
-            var $max = $(this).closest('form').find('.numeric-max');
-
-            if ($(this).val() < $(this).data('min') || $(this).val() > $max.data('max'))
-                $(this).val($(this).data('min'));
-
             var slider = $(this).closest('form').find('.slider')[0];
-            slider.noUiSlider.set([parseInt($(this).val()), null], true);
+            var range = slider.noUiSlider.options.range;
+            var rangeMin = Number(range.min);
+            var rangeMax = Number(range.max);
+            var typed = parseInt($(this).val(), 10);
+
+            if (isNaN(typed) || typed < rangeMin)
+                typed = rangeMin;
+            else if (typed > rangeMax)
+                typed = rangeMax;
+
+            $(this).val(typed);
+            slider.noUiSlider.set([typed, null], true);
         },
         handle_max: function (e) {
-            var $min = $(this).closest('form').find('.numeric-min');
-
-            if ($(this).val() > $(this).data('max') || $(this).val() < $min.data('min'))
-                $(this).val($(this).data('max'));
-
             var slider = $(this).closest('form').find('.slider')[0];
-            slider.noUiSlider.set([null, parseInt($(this).val())], true);
+            var range = slider.noUiSlider.options.range;
+            var rangeMin = Number(range.min);
+            var rangeMax = Number(range.max);
+            var typed = parseInt($(this).val(), 10);
+
+            if (isNaN(typed) || typed > rangeMax)
+                typed = rangeMax;
+            else if (typed < rangeMin)
+                typed = rangeMin;
+
+            $(this).val(typed);
+            slider.noUiSlider.set([null, typed], true);
         },
         filters_change: function (event) {
             var slug = $(this).closest('form').find('input[name="prop_value"]').val();
@@ -127,6 +197,60 @@
             }],
                 slug,
                 $(this).is(':checked')
+            );
+        },
+        stock_toggle_click: function () {
+            var $btn = $(this);
+            var state = $btn.data('stock-state');
+            var on = state === 'in-stock';
+            var $form = $btn.closest('form');
+            var slug = $form.find('input[name="prop_value"]').val();
+            var $qty = $form.find('.stock-quantity-input');
+
+            var $group = $btn.closest('.stock-toggle-group');
+            $group.find('.stock-toggle-btn').removeClass('active').attr('aria-pressed', 'false');
+            $btn.addClass('active').attr('aria-pressed', 'true');
+
+            $form.find('.stock-quantity-wrapper').toggleClass('d-none', !on);
+            $qty.prop('disabled', !on);
+
+            var min = Math.max(1, parseInt($qty.val(), 10) || 1);
+            $qty.val(min);
+
+            Propeller.Filters.apply_filter(
+                [{ name: 'stock[min]', value: min }],
+                slug,
+                on
+            );
+        },
+        stock_quantity_step: function () {
+            var $qty = $(this).closest('.stock-quantity-stepper').find('.stock-quantity-input');
+
+            if ($qty.prop('disabled'))
+                return;
+
+            var current = Math.max(1, parseInt($qty.val(), 10) || 1);
+            var next = $(this).data('type') === 'plus' ? current + 1 : current - 1;
+
+            if (next < 1)
+                next = 1;
+
+            if (next === current)
+                return;
+
+            $qty.val(next).trigger('change');
+        },
+        stock_quantity_change: function () {
+            var $form = $(this).closest('form');
+            var slug = $form.find('input[name="prop_value"]').val();
+            var min = Math.max(1, parseInt($(this).val(), 10) || 1);
+
+            $(this).val(min);
+
+            Propeller.Filters.apply_filter(
+                [{ name: 'stock[min]', value: min }],
+                slug,
+                true
             );
         },
         apply_filter: function (filters, slug, do_add, callback = null, current = {}) {
@@ -146,7 +270,7 @@
 
             for (var i = 0; i < filters.length; i++) {
                 if (do_add) {
-                    if (filters[i].name.indexOf('[from]') > -1 || filters[i].name.indexOf('[to]') > -1) {
+                    if (filters[i].name.indexOf('[from]') > -1 || filters[i].name.indexOf('[to]') > -1 || filters[i].name.indexOf('[type]') > -1 || filters[i].name.indexOf('[min]') > -1) {
                         current[filters[i].name] = filters[i].value;
                     }
                     else {
@@ -232,7 +356,7 @@
 
                     if (brandChunks !== null) {
                         var brandSlug = brandChunks[2];
-                        current.action = 'do_brand';
+                        current.action = 'propel_do_brand';
                         current.manufacturers = brandSlug;
                     }
                 }
@@ -321,7 +445,46 @@
         clear_filters: function (event) {
             event.preventDefault();
 
+            try {
+                var keysToRemove = [];
+                for (var i = 0; i < window.sessionStorage.length; i++) {
+                    var k = window.sessionStorage.key(i);
+                    if (k && k.indexOf('propeller_slider_bounds_') === 0)
+                        keysToRemove.push(k);
+                }
+                for (var j = 0; j < keysToRemove.length; j++)
+                    window.sessionStorage.removeItem(keysToRemove[j]);
+            } catch (e) { /* sessionStorage unavailable */ }
+
             $("form.filterForm :input").prop('checked', false);
+
+            $('form.filterForm .slider').each(function () {
+                if (!this.noUiSlider) return;
+
+                var range = this.noUiSlider.options.range;
+                var resetMin = Number(range.min);
+                var resetMax = Number(range.max);
+                var $sliderForm = $(this).closest('form');
+
+                this.noUiSlider.set([resetMin, resetMax], false);
+                $sliderForm.find('.numeric-min').val(resetMin);
+                $sliderForm.find('.numeric-max').val(resetMax);
+            });
+
+            $('.filter-container .numeric-filter').removeClass('show');
+            $('.filter-container .filter > button.btn-filter').attr('aria-expanded', 'false');
+
+            // Reset stock filter UI: return the segmented toggle to "All products",
+            // hide/disable/reset the stepper, and collapse the block.
+            var $stockContainer = $('#stock_filter_container');
+            if ($stockContainer.length) {
+                var $stockForm = $stockContainer.find('form');
+                $stockForm.find('.stock-toggle-btn').removeClass('active').attr('aria-pressed', 'false');
+                $stockForm.find('.stock-toggle-btn[data-stock-state="all"]').addClass('active').attr('aria-pressed', 'true');
+                $stockForm.find('.stock-quantity-wrapper').addClass('d-none');
+                $stockForm.find('.stock-quantity-input').prop('disabled', true).val(1);
+                $stockContainer.find('.text-filter').removeClass('show');
+            }
 
             var pageUrl = window.location.protocol + "//" + window.location.host + window.location.pathname;
 
@@ -518,7 +681,7 @@
 
                 if (brandChunks !== null) {
                     var brandSlug = brandChunks[2];
-                    current.action = 'do_brand';
+                    current.action = 'propel_do_brand';
                     current.manufacturers = brandSlug;
                 }
             }
@@ -555,20 +718,81 @@
             return false;
         },
         active_filters_click: function (event) {
+            if ($(this).data('type') == 'stock') {
+                var $stockContainer = $('#stock_filter_container');
+                var $stockForm = $stockContainer.find('form');
+                var slug = $stockForm.find('input[name="prop_value"]').val();
+
+                // Reset segmented toggle to "All products".
+                $stockForm.find('.stock-toggle-btn').removeClass('active').attr('aria-pressed', 'false');
+                $stockForm.find('.stock-toggle-btn[data-stock-state="all"]').addClass('active').attr('aria-pressed', 'true');
+
+                // Reset quantity stepper.
+                $stockForm.find('.stock-quantity-wrapper').addClass('d-none');
+                $stockForm.find('.stock-quantity-input').prop('disabled', true).val(1);
+
+                // Collapse the block, matching other filters.
+                $stockContainer.find('.text-filter').removeClass('show');
+                $stockContainer.find('button.btn-filter').attr('aria-expanded', 'false');
+
+                Propeller.Filters.apply_filter(
+                    [{ name: 'stock[min]', value: 1 }],
+                    slug,
+                    false
+                );
+
+                return;
+            }
+
             if ($(this).data('type') == 'price') {
                 Propeller.Filters.slider_running = true;
-                var slug = $('input[name="price[from]"]').closest('form').find('input[name="prop_value"]').val();
+                var $priceForm = $('input[name="price[from]"]').closest('form');
+                var slug = $priceForm.find('input[name="prop_value"]').val();
+                var priceSlider = $priceForm.find('.slider')[0];
+                var resetMin = null;
+                var resetMax = null;
+
+                if (priceSlider && priceSlider.noUiSlider) {
+                    var priceRange = priceSlider.noUiSlider.options.range;
+                    resetMin = Number(priceRange.min);
+                    resetMax = Number(priceRange.max);
+
+                    priceSlider.noUiSlider.set([resetMin, resetMax], false);
+                    $priceForm.find('input[name="price[from]"]').val(resetMin);
+                    $priceForm.find('input[name="price[to]"]').val(resetMax);
+                }
+
+                var $priceContainer = $('#price_filter_container');
+                $priceContainer.find('.numeric-filter').removeClass('show');
+                $priceContainer.find('button.btn-filter').attr('aria-expanded', 'false');
 
                 Propeller.Filters.apply_filter(
                     [
-                        {
-                            name: 'price[from]',
-                            value: $('input[name="price[from]"]').val()
-                        },
-                        {
-                            name: 'price[to]',
-                            value: $('input[name="price[to]"]').val()
-                        },
+                        { name: 'price[from]', value: resetMin !== null ? resetMin : $priceForm.find('input[name="price[from]"]').val() },
+                        { name: 'price[to]', value: resetMax !== null ? resetMax : $priceForm.find('input[name="price[to]"]').val() }
+                    ], slug, false, function () {
+                        Propeller.Filters.slider_running = false;
+                    });
+            }
+            else if ($(this).hasClass('btn-active-filter-range')) {
+                Propeller.Filters.slider_running = true;
+                var attr_name = $(this).data('filter');
+                var $form = $('input[name="' + attr_name + '[from]"]').closest('form');
+                var slug = $form.find('input[name="prop_value"]').val();
+                var rangeSlider = $form.find('.slider')[0];
+
+                if (rangeSlider && rangeSlider.noUiSlider) {
+                    var rangeBounds = rangeSlider.noUiSlider.options.range;
+                    rangeSlider.noUiSlider.set([Number(rangeBounds.min), Number(rangeBounds.max)], false);
+                    $form.find('input[name="' + attr_name + '[from]"]').val(Number(rangeBounds.min));
+                    $form.find('input[name="' + attr_name + '[to]"]').val(Number(rangeBounds.max));
+                }
+
+                Propeller.Filters.apply_filter(
+                    [
+                        { name: attr_name + '[from]', value: $(this).data('from') },
+                        { name: attr_name + '[to]', value: $(this).data('to') },
+                        { name: attr_name + '[type]', value: $(this).data('type') }
                     ], slug, false, function () {
                         Propeller.Filters.slider_running = false;
                     });
@@ -613,7 +837,7 @@
                     continue;
                 }
 
-                if ($(newFilters[i]).attr('id') != 'price_filter_container') { // don't update the price filter
+                if ($(newFilters[i]).attr('id') != 'price_filter_container' && $(newFilters[i]).attr('id') != 'stock_filter_container') { // don't update the price or stock filter
                     if ($(newFilters[i]).attr('id') == active_filter && $(oldFiltersContainer).find('#' + active_filter).length > 0)
                         $(oldFiltersContainer).find('#' + active_filter).replaceWith(newFilters[i]);
                     else if ($(oldFiltersContainer).find('#' + $(newFilters[i]).attr('id')).length > 0)
@@ -642,10 +866,11 @@
                     $(oldFilters[i]).remove();
             }
 
-            var currentFilters = $('.filter-container').find('.filter').not('#price_filter_container');
+            var currentFilters = $('.filter-container').find('.filter').not('#price_filter_container').not('#stock_filter_container');
             if (currentFilters.length) {
                 for (var i = 0; i < currentFilters.length; i++) {
-                    if ($(currentFilters[i]).find('.form-check').length == 0)
+                    if ($(currentFilters[i]).find('.form-check').length == 0
+                        && $(currentFilters[i]).find('.numeric-filter').length == 0)
                         $(currentFilters[i]).remove();
                 }
             }
@@ -653,12 +878,95 @@
             Propeller.Filters.init(true);
 
         },
-        pdp_behavior: function (event) {
-            $(this).is(':checked')
-                ? $('.propeller-product-list').find('.propeller-product-card a').attr('target', '_blank')
-                : $('.propeller-product-list').find('.propeller-product-card a').removeAttr('target');
+        enum_init: function () {
+            // Bind lazy fetch on ENUM filter expand.
+            $(document)
+                .off('show.bs.collapse.enum')
+                .on('show.bs.collapse.enum', '.filter[data-filter-type="ENUM"] .text-filter', function () {
+                    var $filter = $(this).closest('.filter[data-filter-type="ENUM"]');
+                    Propeller.Filters.load_enum_valueset($filter.data('valueset-id'));
+                });
 
-            Propeller.Cookie.set('propeller_pdp_behavior', $(this).is(':checked') ? "true" : "false", 30);
+            // Relabel any already-open ENUM filters and all ENUM chips on load/redraw.
+            Propeller.Filters.relabel_all_enum();
+        },
+        relabel_all_enum: function () {
+            var ids = {};
+
+            $('.filter[data-filter-type="ENUM"]').each(function () {
+                var id = $(this).data('valueset-id');
+                // Only fetch for filters currently expanded; collapsed ones fetch on open.
+                if (id && $(this).find('.text-filter.show').length)
+                    ids[id] = true;
+            });
+
+            $('a.btn-active-filter[data-valueset-id]').each(function () {
+                var id = $(this).data('valueset-id');
+                if (id) ids[id] = true;
+            });
+
+            Object.keys(ids).forEach(function (id) {
+                Propeller.Filters.load_enum_valueset(id);
+            });
+        },
+        load_enum_valueset: function (valueset_id) {
+            if (!valueset_id)
+                return;
+
+            valueset_id = String(valueset_id);
+
+            if (Propeller.Filters.enumValuesetCache.hasOwnProperty(valueset_id)) {
+                Propeller.Filters.apply_enum_map(valueset_id, Propeller.Filters.enumValuesetCache[valueset_id]);
+                return;
+            }
+
+            Propeller.Ajax.call({
+                url: PropellerHelper.ajax_url,
+                method: 'POST',
+                data: {
+                    action: 'propel_do_enum_valueset',
+                    valueset_id: valueset_id,
+                    lang: PropellerHelper.language
+                },
+                success: function (response) {
+                    var map = (response && response.data && response.data.map) ? response.data.map : {};
+                    Propeller.Filters.enumValuesetCache[valueset_id] = map;
+                    Propeller.Filters.apply_enum_map(valueset_id, map);
+                },
+                error: function () {
+                    // On failure, reveal raw codes rather than leaving a stuck skeleton.
+                    Propeller.Filters.reveal_enum_pending(valueset_id);
+                }
+            });
+        },
+        apply_enum_map: function (valueset_id, map) {
+            if (!map) map = {};
+
+            // Relabel filter option rows, then reveal the row (matched → description, unmatched → raw code).
+            $('.filter[data-valueset-id="' + valueset_id + '"] .form-check').each(function () {
+                var $label = $(this).find('label span.value');
+                var code = $.trim($label.text());
+                if (map.hasOwnProperty(code) && map[code])
+                    $label.text(map[code]);
+                $(this).removeClass('is-enum-pending');
+            });
+
+            // Relabel selected-filter chips, then reveal the chip.
+            $('a.btn-active-filter[data-valueset-id="' + valueset_id + '"]').each(function () {
+                var code = $(this).data('value');
+                var $label = $(this).find('span.active-filter-name');
+                if (typeof code !== 'undefined') {
+                    code = String(code);
+                    if (map.hasOwnProperty(code) && map[code])
+                        $label.text(map[code]);
+                }
+                $(this).removeClass('is-enum-pending');
+            });
+        },
+        reveal_enum_pending: function (valueset_id) {
+            $('.filter[data-valueset-id="' + valueset_id + '"] .form-check.is-enum-pending, ' +
+              'a.btn-active-filter[data-valueset-id="' + valueset_id + '"].is-enum-pending')
+                .removeClass('is-enum-pending');
         },
         expand_filters: function () {
             $('.filter-container div.filter').each(function (i, container) {
@@ -667,7 +975,19 @@
                     current = Propeller.Global.parseQuery(window.location.search);
 
                 if ($(container).attr('id') == 'price_filter_container') {
-                    if ((typeof current.price_from != 'undefined' || typeof current.price_to != 'undefined') && !$(container).find('div.numeric-filter').hasClass('show'))
+                    if ((typeof current['price[from]'] != 'undefined' || typeof current['price[to]'] != 'undefined') && !$(container).find('div.numeric-filter').hasClass('show'))
+                        $(container).find('button.btn-filter').click();
+                } else if ($(container).find('div.numeric-filter').length > 0) {
+                    var $rangeInput = $(container).find('input.numeric-min, input.numeric-max').first();
+                    var rangeName = $rangeInput.attr('name');
+                    var attrName = rangeName ? rangeName.replace(/\[(from|to)\]$/, '') : null;
+
+                    if (attrName && (typeof current[attrName + '[from]'] != 'undefined' || typeof current[attrName + '[to]'] != 'undefined')
+                        && !$(container).find('div.numeric-filter').hasClass('show'))
+                        $(container).find('button.btn-filter').click();
+                } else if ($(container).attr('id') == 'stock_filter_container') {
+                    var stockActive = current['stock[min]'] !== undefined || (current['stock'] && current['stock']['min'] !== undefined);
+                    if (stockActive && $(container).find('button.btn-filter').attr('aria-expanded') == 'false')
                         $(container).find('button.btn-filter').click();
                 } else {
                     if ($(container).find('form .form-check-input:checked').length > 0 && $(container).find('button.btn-filter').attr('aria-expanded') == 'false')

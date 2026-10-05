@@ -53,7 +53,7 @@ class RequestHandler
 
                     $qry_params = $categoryObj->build_search_arguments(array_merge($applied_filters, $filters_applied));
 
-                    $slug = isset($applied_filters['slug']) ? $applied_filters['slug'] : $query_vars['slug'];
+                    $slug = isset($applied_filters['slug']) ? $applied_filters['slug'] : ($query_vars['slug'] ?? '');
                     $categoryId = null;
 
                     if (isset($query_vars['obid']) && is_numeric($query_vars['obid']) && PROPELLER_ID_IN_URL)
@@ -79,13 +79,16 @@ class RequestHandler
                     if (!is_object($data)) {
                         propel_log(print_r($data, true));
                         $propel['error_404'] = 'Category';
+                    } else if (!$categoryObj->is_in_catalog_scope($data, true)) {
+                        propel_log("Category $slug (id " . ($data->categoryId ?? '?') . ") is outside catalog root " . PROPELLER_BASE_CATALOG);
+                        $propel['error_404'] = 'Category';
                     } else {
                         if (!isset($propel['error_404'])) {
                             $propel['url_slugs'] = $data->slugs;
 
                             $propel['data'] = $data;
                             $propel['title'] = $data->name[0]->value . " | " .  get_bloginfo('name');
-                            $propel['description'] = trim(preg_replace('/\s+/', ' ', $data->shortDescription[0]->value));
+                            $propel['description'] = trim(preg_replace('/\s+/', ' ', $data->shortDescription[0]->value ?? ''));
 
                             $propel['breadcrumbs'] = $this->pack_breadcrumbs($data, PageController::get_slug(PageType::CATEGORY_PAGE));
 
@@ -117,50 +120,64 @@ class RequestHandler
 
                         $data = isset($propel['data']) && is_object($propel['data']) ? $propel['data'] : $productObj->get_product($slug, $productId, []);
 
-                        if (isset($data->exists) && !$data->exists) {
+                        if (!is_object($data)) {
                             propel_log(print_r($data, true));
+                            $propel['error_404'] = 'Product';
+                        } else {
+                            if (isset($data->exists) && !$data->exists) {
+                                propel_log(print_r($data, true));
 
-                            if (isset($data->languages)) {
-                                $current_url = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http") . "://" . $_SERVER['HTTP_HOST'] . $_SERVER['REQUEST_URI'];
+                                if (isset($data->languages)) {
+                                    $current_url = esc_url_raw( ( isset( $_SERVER['HTTPS'] ) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http' ) . '://' . sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) . wp_unslash( $_SERVER['REQUEST_URI'] ) );
 
-                                $default_lang_url = $productObj->get_product_default_lang_url(PROPELLER_DEFAULT_LOCALE, $current_url);
+                                    $default_lang_url = $productObj->get_product_default_lang_url(PROPELLER_DEFAULT_LOCALE, $current_url);
 
-                                if ($default_lang_url) {
-                                    wp_safe_redirect($default_lang_url);
-                                    die;
+                                    if ($default_lang_url) {
+                                        wp_safe_redirect($default_lang_url);
+                                        die;
+                                    } else {
+                                        $propel['error_404'] = 'Product';
+                                        propel_log($current_url . ' not found in default language ' . PROPELLER_DEFAULT_LOCALE);
+                                    }
                                 } else {
                                     $propel['error_404'] = 'Product';
-                                    propel_log($current_url . ' not found in default language ' . PROPELLER_DEFAULT_LOCALE);
+                                    propel_log($query_vars['slug'] . ' not found in default language ' . PROPELLER_DEFAULT_LOCALE);
                                 }
                             } else {
-                                $propel['error_404'] = 'Product';
-                                propel_log($query_vars['slug'] . ' not found in default language ' . PROPELLER_DEFAULT_LOCALE);
-                            }
-                        } else {
-                            if (isset($data->status) && $data->status == 'N')
-                                $propel['error_404'] = 'Product';
-                            else {
-                                $productObj->preserve_recently_viewed($data->class . '-' . $data->urlId);
+                                if (isset($data->status) && $data->status == 'N')
+                                    $propel['error_404'] = 'Product';
+                                else if (!$productObj->is_in_catalog_scope($data)) {
+                                    propel_log("Product $slug (id " . ($data->urlId ?? '?') . ") is outside catalog root " . PROPELLER_BASE_CATALOG);
+                                    $propel['error_404'] = 'Product';
+                                }
+                                else {
+                                    $propel['recently_viewed_ref'] = $data->class . '-' . $data->urlId;
 
-                                $propel['url_slugs'] = $data->slugs;
+                                    // Off when a full-page cache is active: writing the cookie here would
+                                    // stop the page being stored. propel_track_recently_viewed does it.
+                                    if (apply_filters('propel_preserve_recently_viewed_on_render', true))
+                                        $productObj->preserve_recently_viewed($propel['recently_viewed_ref']);
 
-                                $propel['data'] = $data;
+                                    $propel['url_slugs'] = $data->slugs;
 
-                                $propel['title'] = $data->name[0]->value . " | " .  get_bloginfo('name');
-                                $propel['description'] = trim(preg_replace('/\s+/', ' ', $data->shortDescription[0]->value));
+                                    $propel['data'] = $data;
 
-                                $propel['breadcrumbs'] = $this->pack_breadcrumbs($data, PageController::get_slug(PageType::PRODUCT_PAGE));
+                                    $propel['title'] = $data->name[0]->value . " | " .  get_bloginfo('name');
+                                    $propel['description'] = trim(preg_replace('/\s+/', ' ', $data->shortDescription[0]->value ?? ''));
 
-                                $propel['meta'] = $this->parse_meta($data);
+                                    $propel['breadcrumbs'] = $this->pack_breadcrumbs($data, PageController::get_slug(PageType::PRODUCT_PAGE));
 
-                                if (
-                                    isset($data->media->images->items) && is_array($data->media->images->items) && count($data->media->images->items) > 0 &&
-                                    isset($data->media->images->items[0]->imageVariants) && is_array($data->media->images->items[0]->imageVariants) && count($data->media->images->items[0]->imageVariants) > 0
-                                )
-                                    $propel['meta']['image'] = $data->media->images->items[0]->imageVariants[0]->url;
+                                    $propel['meta'] = $this->parse_meta($data);
 
-                                do_action('propel_product_seo', $data);
-                            }
+                                    if (
+                                        isset($data->media->images->items) && is_array($data->media->images->items) && count($data->media->images->items) > 0 &&
+                                        isset($data->media->images->items[0]->imageVariants) && is_array($data->media->images->items[0]->imageVariants) && count($data->media->images->items[0]->imageVariants) > 0
+                                    )
+                                        $propel['meta']['image'] = $data->media->images->items[0]->imageVariants[0]->url;
+
+                                    do_action('propel_product_seo', $data);
+                                }
+                            }   
                         }
                     }
 
@@ -187,7 +204,7 @@ class RequestHandler
                             propel_log(print_r($data, true));
 
                             if (isset($data->languages)) {
-                                $current_url = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http") . "://" . $_SERVER['HTTP_HOST'] . $_SERVER['REQUEST_URI'];
+                                $current_url = esc_url_raw( ( isset( $_SERVER['HTTPS'] ) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http' ) . '://' . sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) . wp_unslash( $_SERVER['REQUEST_URI'] ) );
 
                                 $default_lang_url = $productObj->get_product_default_lang_url(PROPELLER_DEFAULT_LOCALE, $current_url);
 
@@ -205,12 +222,21 @@ class RequestHandler
                         } else {
                             if (isset($data->status) && $data->status == 'N')
                                 $propel['error_404'] = 'Product';
+                            else if (!$productObj->is_in_catalog_scope($data)) {
+                                propel_log("Cluster $slug (id " . ($data->urlId ?? '?') . ") is outside catalog root " . PROPELLER_BASE_CATALOG);
+                                $propel['error_404'] = 'Product';
+                            }
                             else {
                                 if (is_null($data->defaultProduct)) {
                                     $propel['error_404'] = 'Product';
                                     propel_log($query_vars['slug'] . ' no default product, probably all not available');
                                 } else {
-                                    $productObj->preserve_recently_viewed($data->class . '-' . $data->urlId);
+                                    $propel['recently_viewed_ref'] = $data->class . '-' . $data->urlId;
+
+                                    // Off when a full-page cache is active: writing the cookie here would
+                                    // stop the page being stored. propel_track_recently_viewed does it.
+                                    if (apply_filters('propel_preserve_recently_viewed_on_render', true))
+                                        $productObj->preserve_recently_viewed($propel['recently_viewed_ref']);
 
                                     $productObj->preserve_cluster($data->urlId, $data);
 
@@ -219,7 +245,7 @@ class RequestHandler
                                     $propel['data'] = $data;
 
                                     $propel['title'] = $data->name[0]->value . " | " .  get_bloginfo('name');
-                                    $propel['description'] = trim(preg_replace('/\s+/', ' ', $data->shortDescription[0]->value));
+                                    $propel['description'] = trim(preg_replace('/\s+/', ' ', $data->shortDescription[0]->value ?? ''));
 
                                     $propel['breadcrumbs'] = $this->pack_breadcrumbs($data, PageController::get_slug(PageType::CLUSTER_PAGE));
 
@@ -320,7 +346,7 @@ class RequestHandler
                     break;
                 case PageController::get_slug(PageType::MACHINES_PAGE):
                     if (!UserController::is_propeller_logged_in()) {
-                        $current_url = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http") . "://" . $_SERVER['HTTP_HOST'] . $_SERVER['REQUEST_URI'];
+                        $current_url = esc_url_raw( ( isset( $_SERVER['HTTPS'] ) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http' ) . '://' . sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) . wp_unslash( $_SERVER['REQUEST_URI'] ) );
 
                         SessionController::set('login_referrer', $current_url);
                         SessionController::set('register_referrer', $current_url);
@@ -445,12 +471,13 @@ class RequestHandler
                     if (PROPELLER_ANONYMOUS_ORDERS) {
                         $do_redirect = false;
 
-                        if (!UserController::is_propeller_logged_in() && !SessionController::has('anonymous_order_id'))
-                            SessionController::set('anonymous_order_id', $_GET['order_id']);
+                        // The sibling payment branches all guard order_id; this one did not.
+                        if (!UserController::is_propeller_logged_in() && !SessionController::has('anonymous_order_id') && !empty($_GET['order_id']))
+                            SessionController::set('anonymous_order_id', sanitize_text_field(wp_unslash($_GET['order_id'])));
                     }
 
                     if (!UserController::is_propeller_logged_in() && $do_redirect) {
-                        $current_url = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http") . "://" . $_SERVER['HTTP_HOST'] . $_SERVER['REQUEST_URI'];
+                        $current_url = esc_url_raw( ( isset( $_SERVER['HTTPS'] ) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http' ) . '://' . sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) . wp_unslash( $_SERVER['REQUEST_URI'] ) );
 
                         SessionController::set('login_referrer', $current_url);
                         SessionController::set('register_referrer', $current_url);
@@ -481,7 +508,9 @@ class RequestHandler
                             )
                                 $propel['error_403'] = 'Accesss denied';
                             else {
-                                $default_paymethods = explode(',', PROPELLER_ONACCOUNT_PAYMENTS);
+                                // Filtered: explode(',', '') returns [''], which would make an order
+                                // with an empty paymentData->method match as an on-account payment.
+                                $default_paymethods = array_values(array_filter(array_map('trim', explode(',', (string) PROPELLER_ONACCOUNT_PAYMENTS)), 'strlen'));
 
                                 $reinitialize = false;
 
@@ -513,7 +542,7 @@ class RequestHandler
                     break;
                 case PageController::get_slug(PageType::PURCHASE_AUTHORIZATION_THANK_YOU):
                     if (!UserController::is_propeller_logged_in()) {
-                        $current_url = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http") . "://" . $_SERVER['HTTP_HOST'] . $_SERVER['REQUEST_URI'];
+                        $current_url = esc_url_raw( ( isset( $_SERVER['HTTPS'] ) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http' ) . '://' . sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) . wp_unslash( $_SERVER['REQUEST_URI'] ) );
 
                         SessionController::set('login_referrer', $current_url);
                         SessionController::set('register_referrer', $current_url);
@@ -595,7 +624,7 @@ class RequestHandler
                     }
 
                     if (!UserController::is_propeller_logged_in() && $do_redirect) {
-                        $current_url = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http") . "://" . $_SERVER['HTTP_HOST'] . $_SERVER['REQUEST_URI'];
+                        $current_url = esc_url_raw( ( isset( $_SERVER['HTTPS'] ) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http' ) . '://' . sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) . wp_unslash( $_SERVER['REQUEST_URI'] ) );
 
                         SessionController::set('login_referrer', $current_url);
                         SessionController::set('register_referrer', $current_url);
@@ -612,6 +641,17 @@ class RequestHandler
                         ? new $ref()
                         : new ShoppingCartController();
 
+                    // Purchaser exceeding authorization limit: redirect to cart
+                    if (UserController::is_propeller_logged_in()) {
+                        $user = UserController::user();
+                        $cart = $cartController->get_cart();
+
+                        if ($user && $cart && $user->is_purchaser() && $cart->purchaseAuthorizationRequired && $user->get_authorization_limit() < $cart->total->totalNet) {
+                            wp_safe_redirect(home_url('/' . PageController::get_slug(PageType::SHOPPING_CART_PAGE)));
+                            die;
+                        }
+                    }
+
                     $validate = $cartController->validate_checkout();
 
                     if ($validate->do_redirect) {
@@ -623,7 +663,7 @@ class RequestHandler
                     break;
                 case PageController::get_slug(PageType::FAVORITES_PAGE):
                     if (!UserController::is_propeller_logged_in()) {
-                        $current_url = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http") . "://" . $_SERVER['HTTP_HOST'] . $_SERVER['REQUEST_URI'];
+                        $current_url = esc_url_raw( ( isset( $_SERVER['HTTPS'] ) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http' ) . '://' . sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) . wp_unslash( $_SERVER['REQUEST_URI'] ) );
 
                         SessionController::set('login_referrer', $current_url);
                         SessionController::set('register_referrer', $current_url);
@@ -656,7 +696,7 @@ class RequestHandler
                     break;
                 case PageController::get_slug(PageType::QUICK_ORDER_PAGE):
                     if (!UserController::is_propeller_logged_in() && PROPELLER_WP_SEMICLOSED_PORTAL) {
-                        $current_url = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http") . "://" . $_SERVER['HTTP_HOST'] . $_SERVER['REQUEST_URI'];
+                        $current_url = esc_url_raw( ( isset( $_SERVER['HTTPS'] ) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http' ) . '://' . sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) . wp_unslash( $_SERVER['REQUEST_URI'] ) );
 
                         SessionController::set('login_referrer', $current_url);
                         SessionController::set('register_referrer', $current_url);
@@ -681,7 +721,7 @@ class RequestHandler
                 case PageController::get_slug(PageType::PRODUCT_REQUEST_PAGE):
                 case PageController::get_slug(PageType::PURCHASE_AUTHORIZATIONS_PAGE):
                     if (!UserController::is_propeller_logged_in()) {
-                        $current_url = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http") . "://" . $_SERVER['HTTP_HOST'] . $_SERVER['REQUEST_URI'];
+                        $current_url = esc_url_raw( ( isset( $_SERVER['HTTPS'] ) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http' ) . '://' . sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) . wp_unslash( $_SERVER['REQUEST_URI'] ) );
 
                         SessionController::set('login_referrer', $current_url);
                         SessionController::set('register_referrer', $current_url);
@@ -713,7 +753,7 @@ class RequestHandler
                     case PageController::get_slug(PageType::CHECKOUT_SUMMARY_PAGE):
                     case PageController::get_slug(PageType::PRODUCT_REQUEST_PAGE):
                         if (!UserController::is_propeller_logged_in()) {
-                            $current_url = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http") . "://" . $_SERVER['HTTP_HOST'] . $_SERVER['REQUEST_URI'];
+                            $current_url = esc_url_raw( ( isset( $_SERVER['HTTPS'] ) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http' ) . '://' . sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) . wp_unslash( $_SERVER['REQUEST_URI'] ) );
 
                             SessionController::set('login_referrer', $current_url);
                             SessionController::set('register_referrer', $current_url);
@@ -780,7 +820,7 @@ class RequestHandler
             $base_slug = PageController::get_slug(PageType::CLUSTER_PAGE);
 
         $meta_title = $data->name[0]->value . " | " .  get_bloginfo('name');
-        $meta_description = wp_strip_all_tags(trim(preg_replace('/\s+/', ' ', $data->description[0]->value)));
+        $meta_description = wp_strip_all_tags(trim(preg_replace('/\s+/', ' ', $data->description[0]->value ?? '')));
         $meta_keywords = '';
         $meta_canonical = $base->buildUrl($base_slug, $data->slug[0]->value, $data->urlId);
 

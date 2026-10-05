@@ -1,3 +1,12 @@
 .git
-propel-errors.log
-composer.lock
+.env
+*.log
+logs/
+
+# Translation scanner output. Propeller > Translations regenerates these per
+# site, so they are build artifacts rather than source - tracking them produced
+# multi-thousand-line diffs on every scan. index.php stays: it is the directory
+# guard, not scanner output.
+public/languages/*.po
+public/languages/*.pot
+public/languages/*.mo

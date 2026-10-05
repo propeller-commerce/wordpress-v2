@@ -484,7 +484,7 @@ class UserController extends BaseController
 
     public function sso_sign_in()
     {
-        return \Propeller\Includes\Extra\Sso\PropellerSso::instance()->renderSignIn();
+        return wp_kses_post(\Propeller\Includes\Extra\Sso\PropellerSso::instance()->renderSignIn());
     }
 
 
@@ -514,7 +514,7 @@ class UserController extends BaseController
         $this->response = new stdClass();
 
         if (defined('PROPELLER_SITE_ID')) {
-            $gql = $this->model->start_session(PROPELLER_SITE_ID);
+            $gql = $this->model->start_session();
 
             $sessionData = $this->query($gql, $type);
 
@@ -568,7 +568,7 @@ class UserController extends BaseController
                     if ($userData->get_type() == UserTypes::CONTACT)
                         $this->process_company_attributes($userData->company->trackAttributes);
 
-                    $postprocess->redirect = $this->get_login_redirect($userData, $referrer);
+                    $postprocess->redirect = !empty($referrer) ? $referrer : $this->get_login_redirect($userData, $referrer);
 
                     // do wp login if setting is enabled
                     if (PROPELLER_WP_SESSIONS) {
@@ -599,11 +599,25 @@ class UserController extends BaseController
                 }
             }
         } else {
-            $this->response->error = true;
+            if (is_array($loginData) && isset($loginData[0]['message']) && ($loginData[0]['message'] == 'Password reset required' || $loginData[0]['extensions']['code'] == 'ENFORCE_RESET_PASSWORD')) {
+                $this->response->error = false;
 
-            $postprocess->message_user = true;
-            $postprocess->is_logged_in = false;
-            $postprocess->message = $fail_message;
+                $postprocess->message_user = true;
+                $postprocess->is_logged_in = false;
+                $postprocess->message = __('Please reset your password. An email has been sent to your email address with a link to reset your password.', 'propeller-ecommerce-v2');
+
+                $reset_data = $this->forgot_password([
+                    'user_mail' => $email
+                ]);
+
+                propel_log(print_r((array) $reset_data, true));
+            } else {
+                $this->response->error = true;
+
+                $postprocess->message_user = true;
+                $postprocess->is_logged_in = false;
+                $postprocess->message = $fail_message;
+            }
         }
 
         $this->response->postprocess = $postprocess;
@@ -621,9 +635,11 @@ class UserController extends BaseController
         $fail_message = __('We are unable to process your information at this time. Please try again later.', 'propeller-ecommerce-v2');
 
         if (is_object($loginData)) {
-            SessionController::regenerate_id();
-
+            // Start the session first: on a first-time visitor there is no active
+            // session yet, so session_regenerate_id() would be a warning/no-op.
             SessionController::start();
+
+            SessionController::regenerate_id();
 
             $this->postprocess_sesion($loginData);
 
@@ -675,6 +691,9 @@ class UserController extends BaseController
                 }
             }
         } else {
+            // Not an object => GraphQL returned errors (array) or an exception message (string).
+            propel_log('magic_token_login: magicTokenLogin failed — ' . print_r($loginData, true));
+
             $this->response->error = true;
 
             $postprocess->message_user = true;
@@ -769,7 +788,7 @@ class UserController extends BaseController
             }
 
             if (isset($token_response->postprocess->redirect)) {
-                // map other URL params sent from magic token link concerning OCI (if any) 
+                // map other URL params sent from magic token link concerning OCI (if any)
                 // and store them in session
                 $oci_params = $this->mapUrlParamsForSession($_REQUEST);
 
@@ -777,8 +796,25 @@ class UserController extends BaseController
                     SessionController::set($name, $value);
 
                 wp_safe_redirect($token_response->postprocess->redirect);
-            } else
-                wp_safe_redirect(home_url('/'));
+
+                // Stop here: without exit, the remaining template_redirect hooks run and
+                // the closed-portal check_access can overwrite the Location header with
+                // the login page, sending the user there instead of into the portal.
+                exit;
+            } else {
+                propel_log('magic_token_login_request: token login failed for mtoken ' . sanitize_text_field($wp->query_vars['mtoken']) . ' — response: ' . print_r($token_response, true));
+
+                // The punchout link is expired/invalid and no session was established.
+                // Send the user to the login page with a flag so the (project-specific)
+                // login template can show an explanatory notice instead of the form.
+                $login_url = PROPELLER_WP_CLOSED_PORTAL
+                    ? home_url('/' . PageController::get_slug(PageType::LOGIN_PAGE))
+                    : home_url('/');
+
+                wp_safe_redirect(add_query_arg('punchout_expired', '1', $login_url));
+
+                exit;
+            }
         }
     }
 
@@ -792,7 +828,7 @@ class UserController extends BaseController
 
             if (PROPELLER_USE_CXML) {
                 // Make sure this endpoint only handles POST requests
-                if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                if (sanitize_text_field(wp_unslash($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
                     header('HTTP/1.1 405 Method Not Allowed');
                     header('Allow: POST');
                     exit('405 Method Not Allowed — this endpoint only accepts POST requests.');
@@ -835,7 +871,7 @@ class UserController extends BaseController
         }
     }
 
-    public function create_magic_token($user = null, $one_time = true)
+    public function create_magic_token($user = null, $one_time = true, $expires_interval = 'P1D')
     {
         if (!$user)
             return null;
@@ -846,11 +882,10 @@ class UserController extends BaseController
             'oneTimeUse' => $one_time
         ];
 
-        if ($one_time) {
-            $expiresAt = new DateTime('now', new DateTimeZone('UTC'));
-            $expiresAt->add(new DateInterval('P1D'));
-            $token_input['expiresAt'] = $expiresAt->format('Y-m-d\TH:i:s.000\Z');
-        }
+        // Always set an expiry — a non-one-time token without one would never expire.
+        $expiresAt = new DateTime('now', new DateTimeZone('UTC'));
+        $expiresAt->add(new DateInterval($expires_interval));
+        $token_input['expiresAt'] = $expiresAt->format('Y-m-d\TH:i:s.000\Z');
 
         $token_input['contactId'] = $user->userId;
 
@@ -867,6 +902,9 @@ class UserController extends BaseController
     {
         if (SessionController::has('login_referrer'))
             return SessionController::get('login_referrer');
+
+        // TODO: leave this here for now, code below has issues with the redirect url logic
+        return home_url('/');
 
         $default_lang = $this->get_default_lang();
         $user_lang = $userData->primaryLanguage;
@@ -1143,7 +1181,7 @@ class UserController extends BaseController
             }
         } else {
             $postprocess->error = true;
-            $postprocess->message .= __('We were unable to process your registration data. Please try again later or contact us for assistance.', 'propeller-ecommerce-v2');
+            $postprocess->message .= __('We could not create an account for you at the moment. Please try the reset password to see if an account already exists. If that’s not the case, then please contact us.', 'propeller-ecommerce-v2');
         }
 
 
@@ -1268,7 +1306,6 @@ class UserController extends BaseController
         $type = 'triggerPasswordSendResetEmailEvent';
 
         $redirect_url = home_url('/' . PageController::get_slug(PageType::LOGIN_PAGE) . '/');
-        // $redirect_url = 'https://playground2.dev.wp-propel.com/login/';
 
         $params = [
             'email' => $args['user_mail'],
@@ -1295,7 +1332,6 @@ class UserController extends BaseController
         $type = 'triggerPasswordSendInitEmailEvent';
 
         $redirect_url = home_url('/' . PageController::get_slug(PageType::LOGIN_PAGE) . '/');
-        // $redirect_url = 'https://playground2.dev.wp-propel.com/login/';
 
         $params = [
             'email' => $args['user_mail'],
@@ -1977,6 +2013,23 @@ class UserController extends BaseController
     public static function is_customer()
     {
         return SessionController::get(PROPELLER_USER_DATA)->__typename == UserTypes::CUSTOMER;
+    }
+
+    public static function get_debtor_id()
+    {
+        $debtor_id = null;
+
+        if (self::is_propeller_logged_in()) {
+            if (self::is_contact()) {
+                $company = self::get_company();
+                $debtor_id = $company->debtorId;
+            } else if (self::is_customer()) {
+                $user = new User(SessionController::get(PROPELLER_USER_DATA));
+                $debtor_id = $user->debtorId;
+            }
+        }
+        
+        return $debtor_id;
     }
 
     protected function process_attributes($attributes)

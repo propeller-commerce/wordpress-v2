@@ -35,7 +35,7 @@ $page_types = class_exists($ref, true)
     <div class="row">
         <div class="col-12 col-md-10 col-lg-9">
             <form method="POST" class="propel-admin-form" action="#" id="propel_pages_form">
-                <input type="hidden" name="action" value="save_propel_pages">
+                <input type="hidden" name="action" value="propel_save_pages">
                 <input type="hidden" name="delete_pages" id="delete_pages" value="">
 
                 <div class="propel-pages-container">

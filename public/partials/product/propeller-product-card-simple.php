@@ -116,7 +116,7 @@ $user_prices = SessionController::get(PROPELLER_SPECIFIC_PRICES);
                             <div class="add-to-basket">
                                 <form class="add-to-basket-form d-flex" name="add-product" method="post">
                                     <input type="hidden" name="product_id" value="<?php echo esc_attr($product->productId); ?>">
-                                    <input type="hidden" name="action" value="cart_add_item">
+                                    <input type="hidden" name="action" value="propel_cart_add_item">
 
                                     <a href="<?php echo esc_url($this->buildUrl(PageController::get_slug(PageType::PRODUCT_PAGE), $product->slug[0]->value, $product->urlId)); ?>" class="btn btn-addtobasket d-flex align-items-center justify-content-center">
                                         <!-- <svg class="d-flex icon icon-cart" aria-hidden="true">

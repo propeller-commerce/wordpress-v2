@@ -21,10 +21,14 @@
             });
 
             $('.return-product', '.return-form').off('change').on('change' , function() {
-                if ($(this).is(':checked'))
+                if ($(this).is(':checked')) {
                     $('input[data-id=' + $(this).data('id') + '], select[data-id=' + $(this).data('id') + ']').not(this).removeAttr('disabled');
-                else
+                    $('input[name="product_sku[' + $(this).data('id') + ']').removeAttr('disabled');
+                }
+                else {
                     $('input[data-id=' + $(this).data('id') + '], select[data-id=' + $(this).data('id') + ']').not(this).attr('disabled', 'disabled');
+                    $('input[name="product_sku[' + $(this).data('id') + ']').attr('disabled', 'disabled');
+                }
             });
 
         }, 
