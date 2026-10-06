@@ -166,8 +166,9 @@ and the update screen display.
 
 ## [1.0.0] - 2026-03-10
 
-First release on the WordPress plugin directory, after multiple successful
-customer go-lives.
+First tagged release, after multiple successful customer go-lives. Not
+published on the WordPress plugin directory - this plugin's slug has never
+been submitted.
 
 - Full B2B portal with catalog browsing, customer-specific pricing and ordering
 - Quote request and management flows

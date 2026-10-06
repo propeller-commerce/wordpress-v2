@@ -232,7 +232,7 @@ Visit the [Propeller Documentation](https://docs.propeller-commerce.com/) or con
 * See CHANGELOG.md for the full list
 
 = 1.0.0 =
-* First release on the WordPress plugin directory after multiple successful customer go-lives
+* First tagged release after multiple successful customer go-lives
 * Full B2B portal with catalog browsing, customer-specific pricing and ordering
 * Quote request and management flows
 * Favorite lists and quick reordering
