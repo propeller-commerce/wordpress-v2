@@ -568,42 +568,59 @@ class ShoppingCartController extends BaseController
         return null;
     }
 
+    /**
+     * The ICS flag for a cart address, or null when there is nothing to decide
+     * - in which case the caller leaves icp out of the mutation entirely rather
+     * than storing a guess. Same contract as
+     * AddressController::derive_address_icp().
+     */
     public function ics_icp($address)
     {
-        $icp = 'N';
+        if (!UserController::is_propeller_logged_in())
+            return null;
 
-        if (UserController::is_propeller_logged_in()) {
-            // The flag stored on the API address is leading - it may have been set
-            // by hand in the backoffice. The AJAX handlers strip any posted value,
-            // so an icp here always came from an address object.
-            //
-            // Anything other than Y or N is not a decision. AddressController's
-            // blank address scaffold seeds icp = '', and isset('') is true, so
-            // without this test the empty string was forwarded to the API.
-            if (isset($address['icp']) && in_array($address['icp'], ['Y', 'N'], true)) {
-                // A delivery inside the home country, or outside the EU, is never
-                // an intra-community supply - whatever the address says.
-                $icp = propel_is_foreign_eu_country($address['country'] ?? null)
-                    ? $address['icp']
-                    : 'N';
-            } else {
-                $this->init_cart();
-                $invoice_address = $this->get_invoice_address();
-
-                if (
-                    SessionController::has(PROPELLER_ORDER_TYPE) && UserController::user()->get_type() == UserTypes::CONTACT &&
-                    (SessionController::get(PROPELLER_ORDER_TYPE) == $this->get_order_types()->items[OrderType::REGULAR]->value ||
-                        SessionController::get(PROPELLER_ORDER_TYPE) == $this->get_order_types()->items[OrderType::DROPSHIPMENT]->value) &&
-                    isset($address['type']) && $address['type'] == AddressTypeCart::DELIVERY
-                ) {
-                    $icp = propel_derive_icp($address['country'] ?? null, $invoice_address->country ?? null);
-                } else {
-                    $icp = 'N';
-                }
-            }
+        // The flag stored on the API address is leading - it may have been set
+        // by hand in the backoffice. The AJAX handlers strip any posted value,
+        // so an icp here always came from an address object.
+        //
+        // Anything other than Y or N is not a decision. AddressController's
+        // blank address scaffold seeds icp = '', and isset('') is true, so
+        // without this test the empty string was forwarded to the API.
+        if (isset($address['icp']) && in_array($address['icp'], ['Y', 'N'], true)) {
+            // A delivery inside the home country, or outside the EU, is never
+            // an intra-community supply - whatever the address says.
+            return propel_is_foreign_eu_country($address['country'] ?? null)
+                ? $address['icp']
+                : 'N';
         }
 
-        return $icp;
+        // Only a delivery address on a contact login can be an intra-community
+        // supply. Both are positive facts, so answering no here is a decision.
+        if (
+            UserController::user()->get_type() != UserTypes::CONTACT ||
+            !isset($address['type']) || $address['type'] != AddressTypeCart::DELIVERY
+        )
+            return 'N';
+
+        // A pickup is collected here so the goods never cross a border, and a
+        // quote is not a supply - both are decisions, but only once the order
+        // type is actually known. It is absent for the whole of login and cart
+        // init, and treating that absence as "not intra-community" is what
+        // stamped N onto a delivery address that qualified.
+        if (
+            SessionController::has(PROPELLER_ORDER_TYPE) &&
+            SessionController::get(PROPELLER_ORDER_TYPE) != $this->get_order_types()->items[OrderType::REGULAR]->value &&
+            SessionController::get(PROPELLER_ORDER_TYPE) != $this->get_order_types()->items[OrderType::DROPSHIPMENT]->value
+        )
+            return 'N';
+
+        // The countries decide. get_invoice_address() inits the cart if it has to,
+        // and set_user_default_cart_address() writes the invoice address before the
+        // delivery one, so it is on the cart by the time this runs at login.
+        return propel_derive_icp(
+            $address['country'] ?? null,
+            $this->get_invoice_address()->country ?? null
+        );
     }
 
     /**
@@ -963,6 +980,10 @@ class ShoppingCartController extends BaseController
                     $code = isset($data['A']) ? trim((string) $data['A']) : '';
                     $quantity = isset($data['B']) ? trim((string) $data['B']) : '';
 
+                    // Detect data rows instead of skipping a fixed number of leading rows:
+                    // the template ships with a hidden column1/column2 row above the header,
+                    // but files without it would otherwise lose their first product.
+                    // Every data row carries a code and a numeric quantity.
                     if ($code === '' || !is_numeric($quantity)) {
                         continue;
                     }
@@ -2000,6 +2021,8 @@ class ShoppingCartController extends BaseController
                 $available_order_types[] = $order_type->value;
         }
 
+        // The cart is the source of truth: when it holds a method that is still
+        // available, keep it and re-sync the session instead of resetting.
         if (!empty($selected_order_type) && in_array($selected_order_type, $available_order_types)) {
             if (!SessionController::has(PROPELLER_ORDER_TYPE) || SessionController::get(PROPELLER_ORDER_TYPE) != $selected_order_type)
                 SessionController::set(PROPELLER_ORDER_TYPE, $selected_order_type);
@@ -2550,8 +2573,20 @@ class ShoppingCartController extends BaseController
         if (isset($args['street']) && !empty($args['street']))
             $params['street'] = str_replace('"', '\"', $args['street']);
 
-        if (Usercontroller::is_propeller_logged_in() && Usercontroller::is_contact())
-            $params['icp'] = apply_filters('propel_ics_icp', $args);
+        if (Usercontroller::is_propeller_logged_in() && Usercontroller::is_contact()) {
+            // Computed here, then offered to the filter. propel_ics_icp used to be
+            // a $fe_filters entry applied as apply_filters('propel_ics_icp', $args),
+            // so the flag existed only if that entry happened to be registered -
+            // and on admin-ajax.php it is registered only by handlers that call
+            // init_ajax(). On any request where it is not, apply_filters() hands
+            // back its first argument and the whole address array lands in icp.
+            $icp = apply_filters('propel_ics_icp', $this->ics_icp($args), $args);
+
+            // null is "nothing to decide": leave the field out so the API keeps
+            // whatever it holds instead of recording a guess as a decision.
+            if (null !== $icp)
+                $params['icp'] = $icp;
+        }
 
         if (isset($args['phone']) && !empty($args['phone']))
             $params['phone'] = strval($args['phone']);

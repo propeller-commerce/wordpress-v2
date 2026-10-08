@@ -9,6 +9,48 @@ A shorter, user-facing summary of each release also appears under
 `== Changelog ==` in `readme.txt`, which is what the WordPress plugin directory
 and the update screen display.
 
+## [1.2.0] - 2026-10-08
+
+### Changed
+
+- **Logged-out shoppers are now identified on catalog queries.** Category,
+  product listing and search requests send the configured anonymous user, so a
+  logged-out visitor sees the same order-list filtering a signed-in one does
+  instead of an unfiltered catalog. The product slider query is deliberately
+  left out: it reads the top-level `products` field, which rejects that
+  identifier outright and returned an error in place of products. A slider
+  response that is not a product list is now treated as an empty slider rather
+  than warning on every request.
+
+### Fixed
+
+- **A contact's order and quote history is now their own.** The order, quote
+  and dashboard listings filtered on the company alone, so a contact saw every
+  order and quote their colleagues had placed as well. They now narrow to the
+  signed-in contact within their active company. Invoices were already scoped
+  this way and are unchanged.
+- **The intra-community supply flag is now derived, not guessed.** The cart's
+  delivery address is seeded from the company's default address when the
+  shopper logs in, which happens before the order type is known. The flag was
+  recorded as "not intra-community" from that undecided state, and nothing
+  recomputed it afterwards, so an order whose delivery and invoice address
+  both sat in another EU country could still be placed without it. The two
+  countries now decide on their own. The order type only rules the flag out
+  once it is known to be a pickup or a quote, a flag set by hand in the back
+  office is still leading, and the flag is left out of the request entirely
+  when there is genuinely nothing to decide.
+- **The Pages tab no longer retypes a page on save.** Its page type control
+  is a dropdown of the known types, and a page whose stored type was not one
+  of them left nothing selected - so the browser submitted the first entry in
+  the list, and saving the tab silently changed the page's type. The stored
+  value is now kept and shown as unrecognised, and adding a page requires
+  choosing a type instead of defaulting to the first one.
+- **The SSO login page type is spelled consistently.** The page created on
+  activation did not match the plugin's own constant, and the comparison is
+  case sensitive, so the SSO login page could not be resolved on a fresh
+  install. A migration repairs page types that differ from a known type only
+  by case or by quoting left over from older versions.
+
 ## [1.1.0] - 2026-10-05
 
 ### Security

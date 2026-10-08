@@ -3,7 +3,7 @@
 * Plugin Name: Propeller Ecommerce v2
 * Plugin URI: https://propeller-commerce.com/product/wordpress/
 * Description: Propeller is an API-first B2B commerce platform that changes the way your team and customers work together.
-* Version: 1.1.0
+* Version: 1.2.0
 * Requires at least: 6.2
 * Requires PHP: 8.0
 * Author: Propeller Ecommerce

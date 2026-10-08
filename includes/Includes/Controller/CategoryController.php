@@ -360,8 +360,8 @@ class CategoryController extends BaseController
             } else if (UserController::is_customer())
                 $product_args['userId'] = SessionController::get(PROPELLER_USER_DATA)->userId;
         }
-        // else 
-        //     $product_args['userId'] = intval(PROPELLER_ANONYMOUS_USER);
+        else
+            $product_args['userId'] = intval(PROPELLER_ANONYMOUS_USER);
 
         $attributes_args = [];
 

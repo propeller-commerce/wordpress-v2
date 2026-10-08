@@ -180,7 +180,7 @@ class PageController extends BaseController {
         $pages_queries[] = "Purchase authorizations,purchase-authorizations,0,purchase-authorizations,Purchase authorizations page,0,1";
         $pages_queries[] = "Purchase authorization requests,purchase-authorization-requests,0,purchase-authorizations-requests,Purchase authorization requests page,0,1";
         $pages_queries[] = "Purchase authorization thank you,purchase-authorization-thank-you,1,purchase-authorization-thank-you,Purchase authorization thank you page,0,0";
-        $pages_queries[] = "SSO login page,sign-in,0,sso-sign-in,SSO login page,0,0";
+        $pages_queries[] = "SSO login page,sign-in,0,sso-sign-in,SSO Login page,0,0";
 
         foreach($pages_queries as $page_query) {
             $vals = explode(',', $page_query);

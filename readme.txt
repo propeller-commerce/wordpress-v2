@@ -3,7 +3,7 @@ Contributors: Propeller Ecommerce v2
 Tags: b2b, ecommerce, propeller, graphql, wholesale
 Requires at least: 6.2
 Tested up to: 7.0
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 Requires PHP: 8.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -198,6 +198,13 @@ Visit the [Propeller Documentation](https://docs.propeller-commerce.com/) or con
 
 == Changelog ==
 
+= 1.2.0 =
+* Changed: logged-out visitors are now identified on catalog queries, so they see the same order-list filtering as signed-in ones (the product slider is excluded, where the API does not accept it)
+* Fixed: a contact's order and quote history listed the whole company's orders, including those placed by colleagues; it now shows only their own
+* Fixed: the intra-community supply (ICS) flag was recorded as "no" whenever the order type was not yet known, instead of being derived from the delivery and invoice country
+* Fixed: saving the Pages tab could silently change a page's type
+* Fixed: the SSO login page type did not match the plugin's own constant, so it never resolved on a fresh install
+
 = 1.1.0 =
 * Security: Firebase ID tokens are now verified before login
 * Security: closed a path traversal in the translations editor
@@ -246,6 +253,19 @@ Visit the [Propeller Documentation](https://docs.propeller-commerce.com/) or con
 * WordPress Multisite support
 
 == Upgrade Notice ==
+
+= 1.2.0 =
+Logged-out visitors are now identified on catalog queries, so an anonymous
+shopper sees order-list filtered results where they previously saw the full
+catalog - check your category and search pages if your shop relies on the
+unfiltered listing. Contacts now see only their own orders and quotes in their
+history, where the listings previously covered the whole company. Adds a
+database migration (1.1) that repairs page types
+differing from a known type only by case or by stray quotes, which runs
+automatically. The intra-community supply flag is now derived from the
+delivery and invoice country instead of defaulting to "no" while the order
+type is still unknown; verify VAT on a test order if your home country is not
+the Netherlands.
 
 = 1.1.0 =
 Contains security fixes and is recommended for all sites. Adds a database

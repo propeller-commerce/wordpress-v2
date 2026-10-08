@@ -487,8 +487,10 @@ class OrderController extends BaseController
         $this->current_sort_field = $sort_field;
         $this->current_sort_order = $sort_order;
 
-        if (UserController::is_contact())
+        if (UserController::is_contact()) {
             $order_args['companyIds'] = [SessionController::get(PROPELLER_CONTACT_COMPANY_ID)];
+            $order_args['userId'] = [SessionController::get(PROPELLER_USER_DATA)->userId];
+        }
 
         $this->data = $this->get_orders($order_args);
 
@@ -561,8 +563,10 @@ class OrderController extends BaseController
         $this->current_sort_field = $sort_field;
         $this->current_sort_order = $sort_order;
 
-        if (UserController::is_contact())
+        if (UserController::is_contact()) {
             $order_args['companyIds'] = [SessionController::get(PROPELLER_CONTACT_COMPANY_ID)];
+            $order_args['userId'] = [SessionController::get(PROPELLER_USER_DATA)->userId];
+        }
 
         $this->data = $this->get_orders($order_args);
 
@@ -1200,6 +1204,7 @@ class OrderController extends BaseController
 
         if (UserController::is_contact()) {
             $order_args['companyIds'] = [SessionController::get(PROPELLER_CONTACT_COMPANY_ID)];
+            $order_args['userId'] = [SessionController::get(PROPELLER_USER_DATA)->userId];
         }
 
         $orders_data = $this->get_orders($order_args);
@@ -1226,6 +1231,7 @@ class OrderController extends BaseController
 
         if (UserController::is_contact()) {
             $quotation_args['companyIds'] = [SessionController::get(PROPELLER_CONTACT_COMPANY_ID)];
+            $quotation_args['userId'] = [SessionController::get(PROPELLER_USER_DATA)->userId];
         }
 
         $quotations_data = $this->get_orders($quotation_args);

@@ -67,7 +67,21 @@ $page_types = class_exists($ref, true)
                                                     <div class="form-group col-md-4">
                                                         <label class="font-weight-medium" for="pagetype_<?php echo intval($index); ?>"><?php echo wp_kses_post(__('Type', 'propeller-ecommerce-v2')); ?></label>
                                                         <select class="border form-control" id="pagetype_<?php echo intval($index); ?>" name="page[<?php echo intval($index); ?>][page_type]">
-                                                            <?php foreach ($page_types::getConstants() as $const => $name) { ?>
+                                                            <?php
+                                                            // A stored type matching no constant leaves nothing selected, so the browser
+                                                            // submits the first option and the save silently retypes the page.
+                                                            $propel_page_types = $page_types::getConstants();
+
+                                                            if (!in_array($page->page_type, $propel_page_types, true)) { ?>
+                                                                <option value="<?php echo esc_attr($page->page_type); ?>" selected>
+                                                                    <?php echo esc_html('' === trim((string) $page->page_type)
+                                                                        ? __('Not set', 'propeller-ecommerce-v2')
+                                                                        /* translators: %s is the unrecognised page type stored for this page. */
+                                                                        : sprintf(__('%s (unrecognised)', 'propeller-ecommerce-v2'), $page->page_type)); ?>
+                                                                </option>
+                                                            <?php }
+
+                                                            foreach ($propel_page_types as $const => $name) { ?>
                                                                 <option value="<?php echo esc_attr($name); ?>" <?php echo (bool) ($page->page_type == $name) ? 'selected' : ''; ?>><?php echo esc_html($name); ?></option>
                                                             <?php } ?>
                                                         </select>
@@ -200,7 +214,8 @@ $page_types = class_exists($ref, true)
 
                                                     <div class="form-group col-md-4">
                                                         <label class="font-weight-medium" for="pagetype_<?php echo intval($index); ?>"><?php echo wp_kses_post(__('Type', 'propeller-ecommerce-v2')); ?></label>
-                                                        <select class="border form-control" id="pagetype_<?php echo intval($index); ?>" name="page[<?php echo intval($index); ?>][page_type]">
+                                                        <select class="border form-control" id="pagetype_<?php echo intval($index); ?>" name="page[<?php echo intval($index); ?>][page_type]" required>
+                                                                <option value=""><?php echo esc_html(__('Select a page type', 'propeller-ecommerce-v2')); ?></option>
                                                             <?php foreach ($page_types::getConstants() as $const => $name) { ?>
                                                                 <option value="<?php echo esc_attr($name); ?>"><?php echo esc_html($name); ?></option>
                                                             <?php } ?>
@@ -339,7 +354,8 @@ $page_types = class_exists($ref, true)
 
                                         <div class="form-group col-md-4">
                                             <label for="pagetype_{index}"><?php echo wp_kses_post(__('Type', 'propeller-ecommerce-v2')); ?></label>
-                                            <select class="border form-control" id="pagetype_{index}" name="page[{index}][page_type]">
+                                            <select class="border form-control" id="pagetype_{index}" name="page[{index}][page_type]" required>
+                                                    <option value=""><?php echo esc_html(__('Select a page type', 'propeller-ecommerce-v2')); ?></option>
                                                 <?php foreach ($page_types::getConstants() as $const => $name) { ?>
                                                     <option value="<?php echo esc_attr($name); ?>"><?php echo esc_html($name); ?></option>
                                                 <?php } ?>

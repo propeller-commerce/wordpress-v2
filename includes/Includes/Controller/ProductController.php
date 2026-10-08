@@ -1837,6 +1837,8 @@ class ProductController extends BaseController
             } else if (UserController::is_customer())
                 $qry_params['userId'] = SessionController::get(PROPELLER_USER_DATA)->userId;
         }
+        else
+            $qry_params['userId'] = intval(PROPELLER_ANONYMOUS_USER);
 
         $qry_params['searchFields'] = [
             [
@@ -1906,8 +1908,9 @@ class ProductController extends BaseController
             } else if (UserController::is_customer())
                 $qry_params['userId'] = SessionController::get(PROPELLER_USER_DATA)->userId;
         }
-        // else 
-        //     $qry_params['userId'] = intval(PROPELLER_ANONYMOUS_USER);
+        // No anonymous userId here: the bare `products` root rejects it with
+        // "Unauthorized use of userId", unlike the category.products the catalog
+        // and search queries use.
 
         $images_fragment = Media::get([
             'name' => MediaImagesType::MEDIUM,
@@ -1920,7 +1923,13 @@ class ProductController extends BaseController
             PROPELLER_LANG
         );
 
-        return $this->query($gql, $type);
+        $products_data = $this->query($gql, $type);
+
+        // All three callers read ->items directly, and query() can return an error
+        // array or a string. The error is already in propel-errors.log by now.
+        return is_object($products_data) && isset($products_data->items)
+            ? $products_data
+            : (object) ['items' => []];
     }
 
     public function global_search_products($qry_params, $is_ajax = false)
@@ -1948,6 +1957,8 @@ class ProductController extends BaseController
             } else if (UserController::is_customer())
                 $qry_params['userId'] = SessionController::get(PROPELLER_USER_DATA)->userId;
         }
+        else
+            $qry_params['userId'] = intval(PROPELLER_ANONYMOUS_USER);
 
         $qry_params['searchFields'] = [
             [

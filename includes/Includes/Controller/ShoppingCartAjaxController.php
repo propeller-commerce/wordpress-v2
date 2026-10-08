@@ -616,6 +616,14 @@ class ShoppingCartAjaxController extends BaseAjaxController
         die(json_encode($response));
     }
 
+    /**
+     * Set the chosen warehouse address as the cart delivery address and record
+     * the warehouse on postageData.
+     *
+     * @param AddressController $addressController
+     * @param array $data sanitized $_POST
+     * @return stdClass|null
+     */
     protected function set_pickup_address($addressController, $data)
     {
         $response = null;
@@ -627,6 +635,8 @@ class ShoppingCartAjaxController extends BaseAjaxController
 
         $pickup_address = clone $warehouse->address;
 
+        // AddressTypeCart::DELIVERY ('DELIVERY'), not AddressType::DELIVERY
+        // ('delivery'): update_address() passes `type` to the CartAddressType enum.
         $pickup_address->type = AddressTypeCart::DELIVERY;
 
         if (isset($data['orderconfirm_email']))
@@ -643,6 +653,19 @@ class ShoppingCartAjaxController extends BaseAjaxController
         return $response;
     }
 
+    /**
+     * Find the chosen pickup warehouse among the active pickup locations.
+     *
+     * The warehouses query already returns each warehouse's full address, so the
+     * address is read from there rather than fetched separately.
+     *
+     * Matches on the posted warehouse id, falling back to the address id so a
+     * theme that overrides the pickup partial and posts only `delivery_address`
+     * keeps working.
+     *
+     * @param array $data sanitized $_POST
+     * @return stdClass|null
+     */
     protected function get_pickup_warehouse($data)
     {
         $warehouse_id = isset($data['warehouse_id']) ? (int) $data['warehouse_id'] : 0;
@@ -672,6 +695,13 @@ class ShoppingCartAjaxController extends BaseAjaxController
         return null;
     }
 
+    /**
+     * Persist postageData.pickUpLocationId without disturbing the rest of the cart.
+     *
+     * A stale requestDate is dropped, as re-sending it fails the cartUpdate mutation.
+     *
+     * @param int $warehouse_id
+     */
     protected function set_pickup_location($warehouse_id)
     {
         $payment_data = (array) $this->shoppingCart->get_payment_data();
@@ -799,6 +829,8 @@ class ShoppingCartAjaxController extends BaseAjaxController
 
             $response = new stdClass();
 
+            // Use the public getter; there is no public `invoiceAddress` property,
+            // so the old check was always true and wiped both cart addresses.
             $invoice_address = $this->shoppingCart->get_invoice_address();
 
             if (!is_object($invoice_address) || empty($invoice_address->street)) {

@@ -358,8 +358,6 @@ class Propeller
         'propel_checkout_dropshipment_step_3_form' => ['ShoppingCartController', 'checkout_dropshipment_step_3_form', 3],
         'propel_checkout_dropshipment_step_3_submit' => ['ShoppingCartController', 'checkout_dropshipment_step_3_submit', 2],
 
-        'propel_ics_icp' => ['ShoppingCartController', 'ics_icp', 1],
-
         'propel_order_thank_you_headers' => ['OrderController', 'order_thank_you_headers', 2],
         'propel_order_failed_headers' => ['OrderController', 'order_failed_headers', 2],
         'propel_order_cancelled_headers' => ['OrderController', 'order_cancelled_headers', 2],
