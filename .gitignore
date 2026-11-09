@@ -10,3 +10,9 @@ logs/
 public/languages/*.po
 public/languages/*.pot
 public/languages/*.mo
+
+# Combined-mode asset bundles. PropellerAssets writes these at runtime when
+# assets_type is 2 (MODE_GLOBAL_COMBINED), so they are build artifacts of
+# whichever site last ran in that mode, not source.
+public/assets/css/propel.min.css
+public/assets/js/propel.min.js

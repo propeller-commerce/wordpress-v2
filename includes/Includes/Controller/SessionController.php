@@ -67,6 +67,28 @@ class SessionController {
         $_SESSION[$var_name] = $value;
     }
 
+    /**
+     * Remember where to return to after login.
+     *
+     * set() writes straight to $_SESSION, which is silently discarded when no
+     * session is active - and init_propeller() deliberately starts none for a
+     * first-time anonymous visitor, to keep page views cacheable. Every caller here
+     * is about to redirect to the login page, so that request renders nothing
+     * cacheable and may safely open a session.
+     */
+    public static function set_login_referrer($url) {
+        if (session_status() === PHP_SESSION_NONE) {
+            // Raw session_start() rather than start(), which also fires the startSession
+            // mutation and refreshes the token - an API round trip this anonymous
+            // redirect does not need. The cookie still has to be hardened the same way.
+            self::apply_cookie_params();
+
+            @session_start();
+        }
+
+        self::set('login_referrer', $url);
+    }
+
     public static function get($var_name) {
         if (!self::has($var_name))
             return null;

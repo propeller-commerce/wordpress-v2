@@ -158,8 +158,10 @@ class PropellerApi
         if (SessionController::has(PROPELLER_ACCESS_TOKEN) && SessionController::get(PROPELLER_ACCESS_TOKEN) && !$this->omit_access_token)
             $headers['Authorization'] = 'Bearer ' . SessionController::get(PROPELLER_ACCESS_TOKEN);
 
-        // Used only if SSO is used for resetting claims
-        if (SessionController::has(PROPELLER_ID_TOKEN) && SessionController::get(PROPELLER_ID_TOKEN))
+        // Used only if SSO is used for resetting claims. Overwrites the bearer set
+        // above, so it has to respect omit_access_token too - otherwise a caller
+        // that asked for no bearer still sends one on an SSO site.
+        if (SessionController::has(PROPELLER_ID_TOKEN) && SessionController::get(PROPELLER_ID_TOKEN) && !$this->omit_access_token)
             $headers['Authorization'] = 'Bearer ' . SessionController::get(PROPELLER_ID_TOKEN);
 
         return $headers;

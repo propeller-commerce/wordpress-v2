@@ -2,8 +2,8 @@
 Contributors: Propeller Ecommerce v2
 Tags: b2b, ecommerce, propeller, graphql, wholesale
 Requires at least: 6.2
-Tested up to: 7.0
-Stable tag: 1.2.0
+Tested up to: 7.1
+Stable tag: 1.2.1
 Requires PHP: 8.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -198,6 +198,26 @@ Visit the [Propeller Documentation](https://docs.propeller-commerce.com/) or con
 
 == Changelog ==
 
+= 1.2.1 =
+* Security: the page a shopper returns to after signing in is validated against the site's own host, so a crafted link cannot redirect them elsewhere at sign-in
+* Security: an account page whose page type is not set under Propeller > Pages was readable by a signed-out visitor; the login gate now falls back to the page the plugin installs by default, and only when that page is genuinely the Propeller one
+* Fixed: a product that belongs to this catalog through a second category appeared in the listing and in search but answered "page not found" when clicked; its breadcrumb, category link, structured-data category and analytics categories are filled in as well
+* Fixed: a cross-sell or up-sell heading was printed above an empty slider when none of the related products could be served by this site
+* Fixed: a category page repeated its own name at the end of the breadcrumb
+* Fixed: searching for a term containing a slash, such as the code 1403250/A, opened the search page with no term and no results; the term is now carried in the query string
+* Fixed: a signed-in session dropped out after about an hour because the renewal still presented the expired token, which the API refused
+* Fixed: changing a quantity or removing a line in a cart left open for about an hour answered "unauthorized", and the plugin then started an empty cart, losing the basket
+* Fixed: the last checkout step sent an empty payment method and the API rejected the whole cart with "Failed to fetch final order"
+* Fixed: the payment methods on the pick up checkout were printed as raw page code instead of selectable options, so the step could not be submitted
+* Fixed: new installations seeded the Purchase authorization requests page with a misspelled shortcode, so the page showed the shortcode as text
+* Fixed: the purchase-authorization requests page was readable by a signed-out visitor instead of redirecting to the login page
+* Fixed: the purchase-authorization actions ended in WordPress's critical-error page for a signed-out visitor instead of the "insufficient rights" answer
+* Fixed: signing in sent you to the home page instead of the link you had opened, most visibly on a closed portal; a link carrying a query string also lost it
+* Fixed: signing in from the header form while on the login page bounced back to the login page
+* Fixed: deleting a favorite list reported success and moved on even when the deletion failed
+* Fixed: removing a favorite that named neither a product nor a cluster built its request from an uninitialised value
+* Fixed: the product specifications, downloads and videos tabs returned a blank "critical error" page instead of an error message when the request carried no product reference
+
 = 1.2.0 =
 * Changed: logged-out visitors are now identified on catalog queries, so they see the same order-list filtering as signed-in ones (the product slider is excluded, where the API does not accept it)
 * Fixed: a contact's order and quote history listed the whole company's orders, including those placed by colleagues; it now shows only their own
@@ -253,6 +273,12 @@ Visit the [Propeller Documentation](https://docs.propeller-commerce.com/) or con
 * WordPress Multisite support
 
 == Upgrade Notice ==
+
+= 1.2.1 =
+Contains security fixes and is recommended for all sites. Two login-gate fixes
+close account pages that could be read without signing in; check the Pages tab
+if an account page stops answering. Products linked into your catalog through a
+secondary category become reachable.
 
 = 1.2.0 =
 Logged-out visitors are now identified on catalog queries, so an anonymous

@@ -6,6 +6,7 @@ namespace Propeller\Includes\Extra\Ga;
 
 if (! defined('ABSPATH')) exit;
 
+use Propeller\Includes\Controller\BaseController;
 use Propeller\Includes\Enum\ProductClass;
 use Propeller\Includes\Object\Category;
 use Propeller\Includes\Object\Cluster;
@@ -792,14 +793,22 @@ class PropellerGa4
                                     {
                                         $categories = [];
 
-                                        // Check if categoryPath exists and is an array
-                                        if (!isset($item->categoryPath) || !is_array($item->categoryPath)) {
+                                        $category_path = isset($item->categoryPath) && is_array($item->categoryPath)
+                                            ? $item->categoryPath
+                                            : [];
+
+                                        // Cross-catalog product: no categoryPath, so no item_category at all.
+                                        if (!count($category_path)) {
+                                            $category_path = (new BaseController())->resolve_catalog_category_path($item);
+                                        }
+
+                                        if (!count($category_path)) {
                                             return $categories;
                                         }
 
                                         $category_index = 1;
 
-                                        foreach ($item->categoryPath as $category) {
+                                        foreach ($category_path as $category) {
                                             // Skip root category with ID 17
                                             if (isset($category->categoryId) && $category->categoryId == 17) {
                                                 continue;

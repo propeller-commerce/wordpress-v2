@@ -89,6 +89,7 @@ class ProductModel extends BaseModel
                 ? self::attributes_lang_fragment()->query
                 : self::attributes_fragment()->query,
             self::base_product_fragment()->query,
+            CategoryModel::category_relation_fragment()->query,
             self::product_inventory_fragment()->query,
             self::product_price_fragment()->query,
             self::product_price_data_fragment()->query,
@@ -231,6 +232,7 @@ class ProductModel extends BaseModel
             self::product_inventory_fragment()->query,
             self::product_price_fragment()->query,
             self::base_product_fragment()->query,
+            CategoryModel::category_relation_fragment()->query,
             self::product_fragment()->query,
             self::bundles_fragment()->query,
             self::base_cluster_fragment()->query,
@@ -446,6 +448,9 @@ class ProductModel extends BaseModel
             categoryPath {
                 ... WPCategoryMinimalFragment
             }
+            categoryRelations {
+                ... WPCategoryRelationFragment
+            }
           }
         ';
 
@@ -523,6 +528,36 @@ class ProductModel extends BaseModel
             metadataCanonicalUrls {
                 language
                 value
+            }
+            categoryRelations {
+                categoryId
+                isDefault
+                category {
+                    categoryId
+                    urlId: categoryId
+                    rootCategoryId
+                    hidden
+                    name: names(language: $language) {
+                        value
+                        language
+                    }
+                    slug: slugs(language: $language) {
+                        value
+                        language
+                    }
+                    categoryPath {
+                        categoryId
+                        urlId: categoryId
+                        name: names(language: $language) {
+                            value
+                            language
+                        }
+                        slug: slugs(language: $language) {
+                            value
+                            language
+                        }
+                    }
+                }
             }
           }
         ';
@@ -694,6 +729,36 @@ class ProductModel extends BaseModel
                     name: names(language: \$language) {
                         value
                         language
+                    }
+                }
+                categoryRelations {
+                    categoryId
+                    isDefault
+                    category {
+                        categoryId
+                        urlId: categoryId
+                        rootCategoryId
+                        hidden
+                        name: names(language: \$language) {
+                            value
+                            language
+                        }
+                        slug: slugs(language: \$language) {
+                            value
+                            language
+                        }
+                        categoryPath {
+                            categoryId
+                            urlId: categoryId
+                            name: names(language: \$language) {
+                                value
+                                language
+                            }
+                            slug: slugs(language: \$language) {
+                                value
+                                language
+                            }
+                        }
                     }
                 }
                 trackAttributes: attributes(input: \$product_track_attrs_filter) {
@@ -1270,6 +1335,7 @@ class ProductModel extends BaseModel
 
         $queries = [
             self::base_product_fragment()->query,
+            CategoryModel::category_relation_fragment()->query,
             CategoryModel::category_minimal_fragment()->query,
 
             $gql

@@ -36,8 +36,10 @@ if (!function_exists('buildCatalogListingMenu')) {
             if (sizeof($search_categories) && isset($search_categories[$cat->categoryId])) {
                 $query_term = wp_unslash(get_query_var('term'));
 
+                // rawurlencode, so a term holding "/", "&", "#" or "?" survives the
+                // round trip instead of being read as part of the URL's structure.
                 if (!empty($query_term))
-                    $menu_url .= '?term=' . $query_term;
+                    $menu_url .= '?term=' . rawurlencode($query_term);
 
                 // if (!empty(get_query_var('plate')))
                 //     $menu_url .= '?plate=' . get_query_var('plate');

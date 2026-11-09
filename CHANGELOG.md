@@ -9,6 +9,126 @@ A shorter, user-facing summary of each release also appears under
 `== Changelog ==` in `readme.txt`, which is what the WordPress plugin directory
 and the update screen display.
 
+## [1.2.1] - 2026-11-09
+
+### Security
+
+- **An account page whose page type is not set under *Propeller → Pages* is no
+  longer readable by a signed-out visitor.** The login gate recognised these
+  pages only through that setting, so a missing one quietly left the page
+  open — it answered normally instead of sending the visitor to the login
+  page. The gate now falls back to the page the plugin installs by default,
+  and only when that page is genuinely the Propeller one, so a page of your
+  own that happens to share the address is left alone.
+
+- **The page a shopper returns to after signing in is now validated.** The login
+  form posts that URL and it reached the redirect unchecked, so a crafted link
+  could send someone to another site at the moment they signed in. Both the
+  posted value and the one the plugin stores itself are now checked against the
+  site's own host.
+
+### Fixed
+
+- **A product that belongs to this catalog through a second category now
+  opens.** Whether a product was in this site's catalog was decided by walking
+  its default category upwards, and for a product whose default category sits
+  in another catalog that walk leads nowhere — so the card appeared in the
+  listing and in search, then answered "page not found" when it was clicked.
+  Every category the product belongs to is now consulted. Its breadcrumb, the
+  category link under the title and the category in the page's structured data
+  are built from the category rooted in this catalog, and Google Analytics
+  reports those categories instead of none at all.
+
+- **A cross-sell or up-sell block with nothing to show is no longer printed.**
+  Where every related product was one this site does not serve, the heading
+  rendered above an empty slider.
+
+- **A category page no longer repeats its own name at the end of the
+  breadcrumb.** The trail read "Home > Coffee > Coffee beans > Coffee beans".
+  Product and cluster pages were correct and are unchanged.
+
+- **Searching for a term that contains a slash now finds it.** A code such as
+  `1403250/A` went into the address as part of the path, where the search route
+  accepts only a single segment, so the search page opened with no term and no
+  results — while the type-ahead suggestions found the product perfectly well.
+  The term is now carried in the query string, and a `#` or `?` in it no longer
+  disappears on the way. Existing `/search/<term>/` links keep working.
+
+- **Signed-in sessions no longer drop out early.** When an access token
+  expired, the plugin asked the API for a new one but still presented the
+  expired token while doing so, and the API refused the request. The renewal
+  therefore never succeeded, and the shopper was treated as signed out at the
+  next page they opened. The renewal is now sent without the expired token,
+  which is how the plugin already handled magic-token sign-in.
+
+- **A cart left open for an hour keeps working, and keeps its contents.** The
+  sign-in is renewed when a page is opened, but never when the page talks to
+  the site in the background — so after about an hour, changing a quantity or
+  removing a line answered "unauthorized". Worse, the plugin read that refusal
+  as "this cart no longer exists" and quietly started an empty one, losing the
+  shopper's basket. Background requests now renew the sign-in the same way a
+  page does, and a cart is only given up when the API actually says it is gone,
+  not when the request failed.
+
+- **Checkout no longer fails at the payment step when no payment method was
+  chosen.** The last checkout step sent an empty payment method to the API
+  instead of asking for one, and the API rejected the whole cart — the shopper
+  saw "Failed to fetch final order" and could not finish ordering. The step now
+  asks for a payment method before continuing, and sends payment details only
+  once there is a method to send.
+
+- **The payment methods on the *pick up* checkout now appear as choices.** On
+  that checkout they were printed as raw page code instead of selectable
+  options, so there was nothing to pick and no way to submit the step. The
+  regular and drop-shipment checkouts were unaffected.
+
+- **The *Purchase authorization requests* page installs with a working
+  shortcode.** New installations seeded it with a misspelled one, so the page
+  showed the shortcode as text instead of the requests list.
+
+- **The purchase-authorization requests page is no longer readable by a
+  signed-out visitor.** It is created at the top level of the site rather than
+  under *My account*, and the login gate recognised it only by that parent, so
+  the page listing a company's authorization requests answered normally to
+  anyone with the link. It now redirects to the login page like the rest of the
+  account area.
+
+- **The purchase-authorization actions no longer raise a critical error for a
+  signed-out visitor.** Nine checks for "is this an authorization manager" asked
+  the question of a user record that does not exist when nobody is signed in,
+  which ended the request with WordPress's critical-error page instead of the
+  "you don't have sufficient rights" answer the same code already prepares.
+  Sites with *Allow adding contacts* switched on were affected on the
+  add-contact action as well.
+
+- **Signing in returns you to the page you asked for.** Opening a deep link on a
+  closed portal sent you to the login page and then to the home page instead of
+  the link. The page to return to is kept in the PHP session, but a first-time
+  visitor has no session yet - the plugin deliberately starts none, so pages stay
+  cacheable - and the value was discarded with no warning, after which the login
+  form rendered no return field at all. Visitors who already had a session were
+  unaffected, which is why it looked intermittent. A link carrying a query
+  string, such as an order's `?order_id=`, also came back without it.
+
+- **Signing in from the header form no longer bounces off the login page.** That
+  form posts whichever page it is rendered on, which on the login page is the
+  login page itself, and it took precedence over the stored destination. A
+  return address pointing at either login page is now ignored in favour of the
+  stored one; anywhere else it still wins, so signing in from the header returns
+  you to the page you were reading.
+
+- **Deleting a favorite list no longer reports success when it failed.** The
+  answer carried the API's error in the field that reports the outcome, which a
+  browser reads as success, so the page moved on as though the list had gone.
+
+- **Removing a favorite no longer depends on which identifier was sent.** A
+  removal naming neither a product nor a cluster built its request from an
+  uninitialised value.
+
+- **The product specifications, downloads and videos tabs answer an error
+  instead of a blank page.** A request arriving without a product reference
+  produced the "critical error" page rather than a message.
+
 ## [1.2.0] - 2026-10-08
 
 ### Changed

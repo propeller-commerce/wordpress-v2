@@ -878,10 +878,16 @@ class ProductController extends BaseController
 
         if (isset($product->crossupsellsFrom) && $product->crossupsellsFrom->itemsFound > 0) {
             foreach ($product->crossupsellsFrom->items as $cu) {
-                if ($cu->productTo && $cu->productTo->class == ProductClass::Product)
-                    $types->from[$cu->type][] = $cu->productTo;
-                else
-                    $types->from[$cu->type][] = $cu->clusterTo;
+                $related = $cu->productTo && $cu->productTo->class == ProductClass::Product
+                    ? $cu->productTo
+                    : $cu->clusterTo;
+
+                // An unservable relation answers null for both productTo and clusterTo.
+                // Registering the type anyway renders a heading with nothing under it.
+                if (!$related)
+                    continue;
+
+                $types->from[$cu->type][] = $related;
             }
         }
 

@@ -903,6 +903,36 @@ class ShoppingCartModel extends BaseModel
                         language
                     }
                 }
+                categoryRelations {
+                    categoryId
+                    isDefault
+                    category {
+                        categoryId
+                        urlId: categoryId
+                        rootCategoryId
+                        hidden
+                        name: names(language: $language) {
+                            value
+                            language
+                        }
+                        slug: slugs(language: $language) {
+                            value
+                            language
+                        }
+                        categoryPath {
+                            categoryId
+                            urlId: categoryId
+                            name: names(language: $language) {
+                                value
+                                language
+                            }
+                            slug: slugs(language: $language) {
+                                value
+                                language
+                            }
+                        }
+                    }
+                }
                 sku
                 slug: slugs {
                     value

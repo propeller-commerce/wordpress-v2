@@ -348,7 +348,7 @@ class RequestHandler
                     if (!UserController::is_propeller_logged_in()) {
                         $current_url = esc_url_raw( ( isset( $_SERVER['HTTPS'] ) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http' ) . '://' . sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) . wp_unslash( $_SERVER['REQUEST_URI'] ) );
 
-                        SessionController::set('login_referrer', $current_url);
+                        SessionController::set_login_referrer($current_url);
                         SessionController::set('register_referrer', $current_url);
 
                         $redirect_url = home_url('/' . PageController::get_slug(PageType::LOGIN_PAGE));
@@ -479,7 +479,7 @@ class RequestHandler
                     if (!UserController::is_propeller_logged_in() && $do_redirect) {
                         $current_url = esc_url_raw( ( isset( $_SERVER['HTTPS'] ) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http' ) . '://' . sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) . wp_unslash( $_SERVER['REQUEST_URI'] ) );
 
-                        SessionController::set('login_referrer', $current_url);
+                        SessionController::set_login_referrer($current_url);
                         SessionController::set('register_referrer', $current_url);
 
                         $redirect_url = home_url('/' . PageController::get_slug(PageType::LOGIN_PAGE));
@@ -544,7 +544,7 @@ class RequestHandler
                     if (!UserController::is_propeller_logged_in()) {
                         $current_url = esc_url_raw( ( isset( $_SERVER['HTTPS'] ) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http' ) . '://' . sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) . wp_unslash( $_SERVER['REQUEST_URI'] ) );
 
-                        SessionController::set('login_referrer', $current_url);
+                        SessionController::set_login_referrer($current_url);
                         SessionController::set('register_referrer', $current_url);
 
                         $redirect_url = home_url('/' . PageController::get_slug(PageType::LOGIN_PAGE));
@@ -626,7 +626,7 @@ class RequestHandler
                     if (!UserController::is_propeller_logged_in() && $do_redirect) {
                         $current_url = esc_url_raw( ( isset( $_SERVER['HTTPS'] ) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http' ) . '://' . sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) . wp_unslash( $_SERVER['REQUEST_URI'] ) );
 
-                        SessionController::set('login_referrer', $current_url);
+                        SessionController::set_login_referrer($current_url);
                         SessionController::set('register_referrer', $current_url);
 
                         $redirect_url = home_url('/' . PageController::get_slug(PageType::LOGIN_PAGE));
@@ -665,7 +665,7 @@ class RequestHandler
                     if (!UserController::is_propeller_logged_in()) {
                         $current_url = esc_url_raw( ( isset( $_SERVER['HTTPS'] ) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http' ) . '://' . sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) . wp_unslash( $_SERVER['REQUEST_URI'] ) );
 
-                        SessionController::set('login_referrer', $current_url);
+                        SessionController::set_login_referrer($current_url);
                         SessionController::set('register_referrer', $current_url);
 
                         $redirect_url = home_url('/' . PageController::get_slug(PageType::LOGIN_PAGE));
@@ -698,7 +698,7 @@ class RequestHandler
                     if (!UserController::is_propeller_logged_in() && PROPELLER_WP_SEMICLOSED_PORTAL) {
                         $current_url = esc_url_raw( ( isset( $_SERVER['HTTPS'] ) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http' ) . '://' . sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) . wp_unslash( $_SERVER['REQUEST_URI'] ) );
 
-                        SessionController::set('login_referrer', $current_url);
+                        SessionController::set_login_referrer($current_url);
                         SessionController::set('register_referrer', $current_url);
 
                         $redirect_url = home_url('/' . PageController::get_slug(PageType::LOGIN_PAGE));
@@ -708,22 +708,25 @@ class RequestHandler
                     }
 
                     break;
-                case PageController::get_slug(PageType::MY_ACCOUNT_PAGE):
-                case PageController::get_slug(PageType::MY_ACCOUNT_MOBILE_PAGE):
-                case PageController::get_slug(PageType::ADDRESSES_PAGE):
-                case PageController::get_slug(PageType::ORDERS_PAGE):
-                case PageController::get_slug(PageType::ORDER_DETAILS_PAGE):
-                case PageController::get_slug(PageType::INVOICES_PAGE):
-                case PageController::get_slug(PageType::ORDERLIST_PAGE):
-                case PageController::get_slug(PageType::QUOTATIONS_PAGE):
-                case PageController::get_slug(PageType::QUOTATION_DETAILS_PAGE):
-                case PageController::get_slug(PageType::ACCOUNT_DETAILS_PAGE):
-                case PageController::get_slug(PageType::PRODUCT_REQUEST_PAGE):
-                case PageController::get_slug(PageType::PURCHASE_AUTHORIZATIONS_PAGE):
+                case PageController::get_gate_slug(PageType::MY_ACCOUNT_PAGE):
+                case PageController::get_gate_slug(PageType::MY_ACCOUNT_MOBILE_PAGE):
+                case PageController::get_gate_slug(PageType::ADDRESSES_PAGE):
+                case PageController::get_gate_slug(PageType::ORDERS_PAGE):
+                case PageController::get_gate_slug(PageType::ORDER_DETAILS_PAGE):
+                case PageController::get_gate_slug(PageType::INVOICES_PAGE):
+                case PageController::get_gate_slug(PageType::ORDERLIST_PAGE):
+                case PageController::get_gate_slug(PageType::QUOTATIONS_PAGE):
+                case PageController::get_gate_slug(PageType::QUOTATION_DETAILS_PAGE):
+                case PageController::get_gate_slug(PageType::ACCOUNT_DETAILS_PAGE):
+                case PageController::get_gate_slug(PageType::PRODUCT_REQUEST_PAGE):
+                case PageController::get_gate_slug(PageType::PURCHASE_AUTHORIZATIONS_PAGE):
+                // Gated by its own slug, not only by a my-account parent: the page
+                // is seeded at the top level, where the parent segment never matches.
+                case PageController::get_gate_slug(PageType::PURCHASE_AUTHORIZATION_REQUESTS_PAGE):
                     if (!UserController::is_propeller_logged_in()) {
                         $current_url = esc_url_raw( ( isset( $_SERVER['HTTPS'] ) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http' ) . '://' . sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) . wp_unslash( $_SERVER['REQUEST_URI'] ) );
 
-                        SessionController::set('login_referrer', $current_url);
+                        SessionController::set_login_referrer($current_url);
                         SessionController::set('register_referrer', $current_url);
 
                         $redirect_url = home_url('/' . PageController::get_slug(PageType::LOGIN_PAGE));
@@ -755,7 +758,7 @@ class RequestHandler
                         if (!UserController::is_propeller_logged_in()) {
                             $current_url = esc_url_raw( ( isset( $_SERVER['HTTPS'] ) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http' ) . '://' . sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) . wp_unslash( $_SERVER['REQUEST_URI'] ) );
 
-                            SessionController::set('login_referrer', $current_url);
+                            SessionController::set_login_referrer($current_url);
                             SessionController::set('register_referrer', $current_url);
 
                             $redirect_url = home_url('/' . PageController::get_slug(PageType::LOGIN_PAGE));
@@ -780,6 +783,15 @@ class RequestHandler
 
         $index = 0;
 
+        // Cross-catalog product: empty categoryPath would leave a bare "Home".
+        // A fallback only; a populated path is kept untouched.
+        if (empty($data->categoryPath)) {
+            $catalog_path = $obj->resolve_catalog_category_path($data);
+
+            if (count($catalog_path))
+                $data->categoryPath = $catalog_path;
+        }
+
         if (isset($data->categoryPath)) {
             foreach ($data->categoryPath as $path) {
                 if ($index > 0) {
@@ -795,7 +807,24 @@ class RequestHandler
             }
         }
 
-        if (isset($path->slug) && count($path->slug)) {
+        // A category's own categoryPath already ends with itself, while a product's or
+        // cluster's ends at its parent category — so appending the current page
+        // unconditionally duplicated the last crumb on category pages. Compare by urlId:
+        // names are per-language and a parent can legitimately repeat a child's.
+        //
+        // $last doubles as the original guard: the old condition tested $path, the
+        // foreach's leaked loop variable, which is simply the final categoryPath entry —
+        // and is unset when there is no categoryPath at all (the machines route, whose
+        // query selects none). Keeping the append conditional on $last preserves that
+        // branch's existing output instead of adding a crumb it never had.
+        $last = null;
+
+        if (isset($data->categoryPath) && is_array($data->categoryPath) && count($data->categoryPath))
+            $last = end($data->categoryPath);
+
+        $already_listed = isset($last->urlId) && isset($data->urlId) && $last->urlId == $data->urlId;
+
+        if (isset($last->slug) && count($last->slug) && !$already_listed && isset($data->slug) && count($data->slug)) {
             $bcrumbs[] = [
                 $obj->buildUrl($page_slug, $data->slug[0]->value, $data->urlId),
                 $data->name[0]->value

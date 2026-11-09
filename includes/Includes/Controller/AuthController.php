@@ -48,7 +48,13 @@ class AuthController extends BaseController {
 
         $gql = $this->model->refresh($params);
 
+        // refresh() only runs once the access token is invalid, so sending it is
+        // guaranteed to get the request refused before the refreshToken is read.
+        $this->omit_access_token(true);
+
         $loginData = $this->query($gql, $type);
+
+        $this->omit_access_token(false);
 
         return $loginData;
     }

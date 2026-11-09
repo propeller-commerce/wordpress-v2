@@ -2,6 +2,7 @@
 <?php
 
 use Propeller\Includes\Controller\SessionController;
+use Propeller\Includes\Controller\UserController;
 use Propeller\Propeller as Propeller;
 
 if (wp_doing_ajax()) {
@@ -63,6 +64,14 @@ if (wp_doing_ajax()) {
 
     if (!defined('PROPELLER_LANG')) {
         define('PROPELLER_LANG', PROPELLER_FALLBACK_LANG);
+    }
+
+    // init_propeller() refreshes the access token on page loads, but it is never
+    // registered during AJAX - admin-ajax.php is is_admin(). Without this, a session
+    // older than the token's hour reaches the API with an expired bearer.
+    if ($propel_needs_session && SessionController::has(PROPELLER_REFRESH_TOKEN)) {
+        $propel_user_controller = new UserController();
+        $propel_user_controller->refresh_access_token();
     }
 }
 

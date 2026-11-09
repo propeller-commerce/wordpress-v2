@@ -93,17 +93,23 @@ class FavoriteAjaxController extends BaseAjaxController
 
         $response = $this->favorite_obj->delete_favorite_list($data);
 
+        // query() can hand back an error array, a string or null as well as true, and a
+        // non-empty error array is truthy - which reported a failed delete as a success.
+        $succeeded = $response === true;
+
         // Refresh the favorites lists in session after deleting a list
-        if ($response === true) {
+        if ($succeeded) {
             SessionController::set(PROPELLER_USER_FAV_LISTS, $this->favorite_obj->get_favorites_lists());
         }
 
         $return = new stdClass();
 
-        $return->success = $response;
-        $return->message = $response === true ? __("Favorite list deleted", 'propeller-ecommerce-v2') : $response;
+        $return->success = $succeeded;
+        $return->message = $succeeded
+            ? __("Favorite list deleted", 'propeller-ecommerce-v2')
+            : __('An error ocurred deleting this favorite list', 'propeller-ecommerce-v2');
 
-        if ($response)
+        if ($succeeded)
             $return->redirect_url = home_url('/' . PageController::get_slug(PageType::FAVORITES_PAGE));
 
         die(json_encode($return));

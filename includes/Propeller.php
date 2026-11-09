@@ -612,6 +612,11 @@ class Propeller
 
         $current_url = home_url( add_query_arg( array(), $wp->request ) . '/' );
 
+        // $wp->request carries no query string, so without this a link like
+        // ?order_id=123 comes back after login as the bare path.
+        if (!empty($_SERVER['QUERY_STRING']))
+            $current_url = esc_url_raw($current_url . '?' . wp_unslash($_SERVER['QUERY_STRING']));
+
         // Match both pagename and name — magic_token_login_request() accepts either,
         // so the exclusion must too, or the login page redirect kicks in mid-flow.
         if ((isset($wp->query_vars['pagename']) && in_array($wp->query_vars['pagename'], $exclusions))
@@ -631,7 +636,7 @@ class Propeller
                     home_url($wp->request . '/') != get_permalink($sso_login_page) &&
                     !in_array(home_url($wp->request . '/'), $exclusions)
                 ) {
-                    SessionController::set('login_referrer', $current_url);
+                    SessionController::set_login_referrer($current_url);
 
                     header('Location: ' . get_permalink($sso_login_page));
                     exit;
@@ -644,7 +649,7 @@ class Propeller
                     home_url($wp->request . '/') != get_permalink($login_page) &&
                     !in_array(home_url($wp->request . '/'), $exclusions)
                 ) {
-                    SessionController::set('login_referrer', $current_url);
+                    SessionController::set_login_referrer($current_url);
                     
                     header('Location: ' . get_permalink($login_page));
                     exit;

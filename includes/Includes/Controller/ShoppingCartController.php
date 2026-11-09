@@ -1454,15 +1454,21 @@ class ShoppingCartController extends BaseController
             $this->init_cart();
 
         $type = 'cartUpdate';
-        $payment_data_args = [
-            'method' => $payment_data['method']
-        ];
 
-        if (isset($payment_data['status']))
-            $payment_data_args['status'] = $payment_data['status'];
+        // CartUpdateInput takes a null method, but the order helper CartV2 builds
+        // mid-update types it String!, so a null fails the whole mutation. Omit the
+        // block instead - the cart keeps the method it already holds.
+        $payment_data_args = [];
 
-        if (isset($payment_data['price']))
-            $payment_data_args['price'] = $payment_data['price'];
+        if (!empty($payment_data['method'])) {
+            $payment_data_args['method'] = $payment_data['method'];
+
+            if (isset($payment_data['status']))
+                $payment_data_args['status'] = $payment_data['status'];
+
+            if (isset($payment_data['price']))
+                $payment_data_args['price'] = $payment_data['price'];
+        }
 
         $postage_data_args = [
             'partialDeliveryAllowed' => $postage_data['partialDeliveryAllowed'],
@@ -1484,7 +1490,6 @@ class ShoppingCartController extends BaseController
             $postage_data_args['pickUpLocationId'] = $postage_data['pickUpLocationId'];
 
         $params = [
-            'paymentData' => $payment_data_args,
             'postageData' => $postage_data_args,
             'notes' => $notes,
             'reference' => $reference,
@@ -1492,6 +1497,9 @@ class ShoppingCartController extends BaseController
             'extra4' => $extra4,
             'language' => PROPELLER_LANG
         ];
+
+        if (!empty($payment_data_args))
+            $params['paymentData'] = $payment_data_args;
 
         $images_fragment = Media::get([
             'name' => MediaImagesType::SMALL,
@@ -2333,6 +2341,12 @@ class ShoppingCartController extends BaseController
         $gql = $this->model->check_cart($cartId);
 
         $cartData = $this->query($gql, $type);
+
+        // query() answers the exception message as a string when the request itself
+        // failed (401, timeout, 5xx). That is not evidence the cart is gone, and the
+        // caller's response to "gone" is to discard the shopper's cart.
+        if (is_string($cartData))
+            return true;
 
         $cart_exists = isset($cartData->cartId);
 

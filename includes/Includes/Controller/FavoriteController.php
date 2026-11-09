@@ -506,6 +506,8 @@ class FavoriteController extends BaseController
 
     public function delete_favorite($data)
     {
+        $params = [];
+        
         if (array_key_exists('product_id', $data))
             $params['productIds'] = $data['product_id'];
 

@@ -15,13 +15,20 @@
                         event.preventDefault();
                         return false;
                     }
-                    window.location.href = PropellerHelper.urls.search + $(this).val() + '/';
+                    window.location.href = Propeller.Search.buildUrl($(this).val());
                 }
             });
             $(document).on('click', '.btn-search', function(e){
                 e.preventDefault();
-                window.location.href = PropellerHelper.urls.search + $('form[name="search"] input[name="term"]:visible').val() + '/';
+                window.location.href = Propeller.Search.buildUrl($('form[name="search"] input[name="term"]:visible').val());
             })
+        },
+        // The term goes in the query string, not the path: the search rewrite rule
+        // matches a single path segment (`([^/]*)`), so a "/" in the term (e.g.
+        // 1403250/A) stops the rule matching and the page loads with an empty term,
+        // and a "#" or "?" would never reach the server at all.
+        buildUrl: function (term) {
+            return PropellerHelper.urls.search + '?term=' + encodeURIComponent(term);
         },
         initAutocomplete: function() {
          	const $visibleInput = $('form[name="search"] input[name="term"]:visible');
@@ -90,7 +97,7 @@
                     element: (list, data) => {
                         // Only show "see all results" link if there are actual results
                         if (data.results && data.results.length > 0 && !data.results.some(item => item.value.noResults)) {
-                            let searchUrl = PropellerHelper.urls.search + data.query
+                            let searchUrl = Propeller.Search.buildUrl(data.query)
                             let li = document.createElement('li');
                             li.className = 'propeller-autosuggest-item';
                             let link = document.createElement('a');

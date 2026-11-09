@@ -719,6 +719,14 @@ class BaseController extends PropellerApi
 
         $index = 0;
 
+        // Same fallback as pack_breadcrumbs(), for a cross-catalog product.
+        if (empty($object->categoryPath)) {
+            $catalog_path = $this->resolve_catalog_category_path($object);
+
+            if (count($catalog_path))
+                $object->categoryPath = $catalog_path;
+        }
+
         if (isset($object->categoryPath)) {
             foreach ($object->categoryPath as $path) {
                 if ($index > 0) {
@@ -832,6 +840,102 @@ class BaseController extends PropellerApi
             }
         }
 
+        // categoryPath covers the default category only; categoryRelations carries
+        // every category the product is linked to, in any catalog.
+        if (isset($data->categoryRelations) && is_array($data->categoryRelations)) {
+            foreach ($data->categoryRelations as $relation) {
+                if (!isset($relation->category) || !is_object($relation->category))
+                    continue;
+
+                $category = $relation->category;
+
+                if (isset($category->rootCategoryId) && (int) $category->rootCategoryId === $root)
+                    return true;
+
+                // The root can be the linked category itself.
+                if (isset($category->categoryId) && (int) $category->categoryId === $root)
+                    return true;
+
+                if (isset($category->categoryPath) && is_array($category->categoryPath)) {
+                    foreach ($category->categoryPath as $node) {
+                        if (isset($node->categoryId) && (int) $node->categoryId === $root)
+                            return true;
+                    }
+                }
+            }
+        }
+
         return false;
+    }
+
+    /**
+     * The ancestor chain for a product's breadcrumb within this catalog, taken from
+     * the categoryRelations entry rooted here (preferring the default relation).
+     *
+     * For when categoryPath is empty, which it is for a cross-catalog product.
+     * Includes the linked category itself, matching categoryPath's shape; an empty
+     * array means there is nothing better to offer.
+     */
+    public function resolve_catalog_category_path($data)
+    {
+        if (!is_object($data) || !isset($data->categoryRelations) || !is_array($data->categoryRelations))
+            return [];
+
+        if (!defined('PROPELLER_BASE_CATALOG') || !PROPELLER_BASE_CATALOG)
+            return [];
+
+        $root = (int) PROPELLER_BASE_CATALOG;
+        $match = null;
+
+        foreach ($data->categoryRelations as $relation) {
+            if (!isset($relation->category) || !is_object($relation->category))
+                continue;
+
+            $category = $relation->category;
+            $in_scope = (isset($category->rootCategoryId) && (int) $category->rootCategoryId === $root)
+                || (isset($category->categoryId) && (int) $category->categoryId === $root);
+
+            if (!$in_scope && isset($category->categoryPath) && is_array($category->categoryPath)) {
+                foreach ($category->categoryPath as $node) {
+                    if (isset($node->categoryId) && (int) $node->categoryId === $root) {
+                        $in_scope = true;
+                        break;
+                    }
+                }
+            }
+
+            if (!$in_scope)
+                continue;
+
+            // Reachable, but not something to advertise in a trail.
+            if (isset($category->hidden) && $category->hidden === 'Y')
+                continue;
+
+            if ($match === null)
+                $match = $relation;
+
+            if (isset($relation->isDefault) && $relation->isDefault) {
+                $match = $relation;
+                break;
+            }
+        }
+
+        if ($match === null)
+            return [];
+
+        $category = $match->category;
+        $path = isset($category->categoryPath) && is_array($category->categoryPath)
+            ? $category->categoryPath
+            : [];
+
+        // Append the linked category, so the shape matches a category page's.
+        $last = count($path) ? end($path) : null;
+        $already_listed = isset($last->categoryId) && isset($category->categoryId)
+            && (int) $last->categoryId === (int) $category->categoryId;
+
+        if (!$already_listed)
+            $path[] = $category;
+
+        return $path;
     }
 }

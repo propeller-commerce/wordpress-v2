@@ -365,8 +365,19 @@ class ProductAjaxController extends BaseAjaxController
 
         $data = $this->sanitize($_POST);
 
+        // A missing key here reached the controller as null and died as an HTML 500
+        // instead of the error envelope every caller expects. Either id or slug will
+        // do - load_product_crossupsells() branches on is_numeric($id).
+        if ((empty($data['id']) && empty($data['slug'])) || empty($data['class']) || empty($data['crossupsell_type']))
+            wp_send_json_error(['message' => __('Missing product reference.', 'propeller-ecommerce-v2')]);
+
         $response = new stdClass();
-        $response->content = $this->product->load_crossupsells($data['slug'], $data['id'], $data['class'], $data['crossupsell_type']);
+        $response->content = $this->product->load_crossupsells(
+            isset($data['slug']) ? $data['slug'] : '',
+            isset($data['id']) ? $data['id'] : '',
+            $data['class'],
+            $data['crossupsell_type']
+        );
 
         $response->status = true;
         $response->error = null;
@@ -383,6 +394,9 @@ class ProductAjaxController extends BaseAjaxController
         }
 
         $data = $this->sanitize($_POST);
+
+        if (empty($data['id']))
+            wp_send_json_error(['message' => __('Missing product reference.', 'propeller-ecommerce-v2')]);
 
         $response = new stdClass();
         $response->content = $this->product->load_specifications($data['id'], isset($data['ppage']) ? $data['ppage'] : 1, isset($data['offset']) ? (int) $data['offset'] : 1000);
@@ -403,6 +417,9 @@ class ProductAjaxController extends BaseAjaxController
 
         $data = $this->sanitize($_POST);
 
+        if (empty($data['id']))
+            wp_send_json_error(['message' => __('Missing product reference.', 'propeller-ecommerce-v2')]);
+
         $response = new stdClass();
         $response->content = $this->product->load_downloads($data['id']);
 
@@ -421,6 +438,9 @@ class ProductAjaxController extends BaseAjaxController
         }
 
         $data = $this->sanitize($_POST);
+
+        if (empty($data['id']))
+            wp_send_json_error(['message' => __('Missing product reference.', 'propeller-ecommerce-v2')]);
 
         $response = new stdClass();
         $response->content = $this->product->load_videos($data['id']);

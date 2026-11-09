@@ -48,8 +48,8 @@ if (is_null($propel_lg_src))
 $propel_lg_link_lang = $propel_lg_poster_lang;
 $propel_lg_link      = 'https://europa.eu/youreurope/citizens/consumers/shopping/guarantees/index_' . $propel_lg_link_lang . '.htm';
 
-/* translators: %s: uppercase language code, e.g. NL */
 $propel_lg_link_label = sprintf(
+    /* translators: %s: uppercase language code, e.g. NL */
     __('Your guarantee rights on the European Commission Your Europe site (%s)', 'propeller-ecommerce-v2'),
     strtoupper($propel_lg_link_lang)
 );

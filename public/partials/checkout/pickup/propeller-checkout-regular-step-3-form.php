@@ -11,7 +11,7 @@ use Propeller\PropellerHelper;
         <div class="row form-group">
             <div class="col-form-fields col-12">
 
-                <?php echo esc_html( wp_kses_post(apply_filters('propel_checkout_paymethods', $cart->payMethods, $cart, $obj) ?? '') ); ?>
+                <?php echo wp_kses_post(apply_filters('propel_checkout_paymethods', $cart->payMethods, $cart, $obj) ?? ''); ?>
 
             </div>
         </div>
@@ -23,6 +23,6 @@ use Propeller\PropellerHelper;
 
     <input type="hidden" name="delivery_select" value=" " />
     
-    <?php echo esc_html( wp_kses_post(apply_filters('propel_checkout_regular_step_3_submit', $cart, $obj) ?? '') ); ?>
+    <?php echo wp_kses_post(apply_filters('propel_checkout_regular_step_3_submit', $cart, $obj) ?? ''); ?>
 
 </form>

@@ -5,6 +5,7 @@ namespace Propeller\Includes\Object;
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
+use Propeller\Includes\Controller\BaseController;
 use stdClass;
 
 /**
@@ -86,8 +87,17 @@ class Product extends BaseObject
             $this->get_documents();
 
         if (!isset($this->category) || !$this->category) {
-            if (isset($this->categoryPath) && is_array($this->categoryPath) && count($this->categoryPath))
-                $this->category = $this->categoryPath[count($this->categoryPath) - 1];
+            $category_path = isset($this->categoryPath) && is_array($this->categoryPath)
+                ? $this->categoryPath
+                : [];
+
+            // Cross-catalog product: empty categoryPath would leave $category null.
+            // A no-op on a normal page view, where RequestHandler already rebuilt it.
+            if (!count($category_path))
+                $category_path = (new BaseController())->resolve_catalog_category_path($this);
+
+            if (count($category_path))
+                $this->category = $category_path[count($category_path) - 1];
         }
     }
 

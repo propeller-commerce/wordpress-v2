@@ -188,4 +188,41 @@ class CategoryModel extends BaseModel
 
         return $return;
     }
+
+    /**
+     * Every category a product or cluster is linked to, not just its default one.
+     * See BaseController::is_in_catalog_scope().
+     */
+    public static function category_relation_fragment()
+    {
+        $gql = '
+            fragment WPCategoryRelationFragment on BaseProductCategoryRelationship {
+                categoryId
+                isDefault
+                sortOrder
+                category {
+                    categoryId
+                    urlId: categoryId
+                    rootCategoryId
+                    hidden
+                    name: names(language: $language) {
+                        language
+                        value
+                    }
+                    slug: slugs(language: $language) {
+                        language
+                        value
+                    }
+                    categoryPath {
+                        ... WPCategoryMinimalFragment
+                    }
+                }
+            }
+        ';
+
+        $return = new stdClass();
+        $return->query = $gql;
+
+        return $return;
+    }
 }

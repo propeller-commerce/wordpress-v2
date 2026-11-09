@@ -300,7 +300,7 @@ class UserController extends BaseController
         if ($show_guest_checkout && !SessionController::has('login_referrer') && !SessionController::has('register_referrer')) {
             $cart_url = home_url(PageController::get_slug(PageType::SHOPPING_CART_PAGE) . '/');
 
-            SessionController::set('login_referrer', $cart_url);
+            SessionController::set_login_referrer($cart_url);
             SessionController::set('register_referrer', $cart_url);
         }
 
@@ -346,7 +346,11 @@ class UserController extends BaseController
 
     public function purchase_authorizations($page = 1, $offset = 12, $is_ajax = false)
     {
-        if (UserController::user()->is_authorization_manager()) {
+        // get_user() is nullable and every one of these actions is nopriv, so an
+        // anonymous caller reaches it with no session at all.
+        $user = UserController::user();
+
+        if ($user && $user->is_authorization_manager()) {
             $purchase_authorizations_contacts = $this->get_purchase_authorization_contacts($page, $offset);
 
             if ($is_ajax) {
@@ -395,7 +399,11 @@ class UserController extends BaseController
 
     public function purchase_authorization_requests()
     {
-        if (UserController::user()->is_authorization_manager()) {
+        // Reachable anonymously wherever this page is not nested under the
+        // my-account parent the route gate keys on (measured on playground2.dev).
+        $user = UserController::user();
+
+        if ($user && $user->is_authorization_manager()) {
             $purchase_authorizations = $this->get_purchase_authorizations();
 
             $obj = $this;
@@ -447,7 +455,7 @@ class UserController extends BaseController
 
         $user = $this->get_user();
 
-        if (!$user->is_authorization_manager()) {
+        if (!$user || !$user->is_authorization_manager()) {
             return '';
         }
 
@@ -568,7 +576,9 @@ class UserController extends BaseController
                     if ($userData->get_type() == UserTypes::CONTACT)
                         $this->process_company_attributes($userData->company->trackAttributes);
 
-                    $postprocess->redirect = !empty($referrer) ? $referrer : $this->get_login_redirect($userData, $referrer);
+                    // The stored referrer wins: the header login form posts the page it
+                    // sits on, which on /login/ is /login/ itself.
+                    $postprocess->redirect = $this->get_login_redirect($userData, $referrer);
 
                     // do wp login if setting is enabled
                     if (PROPELLER_WP_SESSIONS) {
@@ -898,10 +908,31 @@ class UserController extends BaseController
         return $magic_token_data;
     }
 
+    /** True when the URL is one of the login pages, whose slugs are per-site data. */
+    private function is_login_url($url)
+    {
+        $path = untrailingslashit((string) wp_parse_url($url, PHP_URL_PATH));
+
+        foreach ([PageType::LOGIN_PAGE, PageType::SSO_LOGIN_PAGE] as $page_type) {
+            $slug = PageController::get_slug($page_type);
+
+            if ($slug != '' && $path === untrailingslashit((string) wp_parse_url(home_url('/' . $slug . '/'), PHP_URL_PATH)))
+                return true;
+        }
+
+        return false;
+    }
+
     public function get_login_redirect($userData, $referrer)
     {
+        // A posted referrer is the page the form sat on, so it is the better target -
+        // but it is user input, and the header form posts the login page itself when it
+        // renders there, which would bounce the visitor straight back.
+        if ($referrer != '' && !$this->is_login_url($referrer))
+            return wp_validate_redirect($referrer, home_url('/'));
+
         if (SessionController::has('login_referrer'))
-            return SessionController::get('login_referrer');
+            return wp_validate_redirect(SessionController::get('login_referrer'), home_url('/'));
 
         // TODO: leave this here for now, code below has issues with the redirect url logic
         return home_url('/');
@@ -1443,6 +1474,11 @@ class UserController extends BaseController
         if (SessionController::has(PROPELLER_USER_DATA) && !$userId)
             return new User(SessionController::get(PROPELLER_USER_DATA));
 
+        // No id and no session user: there is nobody to look up. Without this the
+        // line below read ->userId on null and spent a query on user_id: null.
+        if (!$userId && !SessionController::has(PROPELLER_USER_DATA))
+            return null;
+
         $type = 'user';
 
         $gql = $this->model->get_user_data(['user_id' => $userId ? $userId : SessionController::get(PROPELLER_USER_DATA)->userId]);
@@ -1489,7 +1525,7 @@ class UserController extends BaseController
 
         $user = $this->get_user();
 
-        if (!$user->is_authorization_manager()) {
+        if (!$user || !$user->is_authorization_manager()) {
             $return->message = __('You don\'t have sufficient rights to create an authorization settings for this contact', 'propeller-ecommerce-v2');
             return $return;
         }
@@ -1535,7 +1571,7 @@ class UserController extends BaseController
 
         $user = $this->get_user();
 
-        if (!$user->is_authorization_manager()) {
+        if (!$user || !$user->is_authorization_manager()) {
             $return->message = __('You don\'t have sufficient rights to update an authorization settings for this contact', 'propeller-ecommerce-v2');
             return $return;
         }
@@ -1580,7 +1616,7 @@ class UserController extends BaseController
 
         $user = $this->get_user();
 
-        if (!$user->is_authorization_manager()) {
+        if (!$user || !$user->is_authorization_manager()) {
             $return->message = __('You don\'t have sufficient rights to delete an authorization settings for this contact', 'propeller-ecommerce-v2');
             return $return;
         }
@@ -1616,7 +1652,7 @@ class UserController extends BaseController
 
         $user = $this->get_user();
 
-        if (!$user->is_authorization_manager())
+        if (!$user || !$user->is_authorization_manager())
             return $contacts;
 
         $gql = $this->model->purchase_authorizations_contacts(
@@ -1639,7 +1675,7 @@ class UserController extends BaseController
 
         $user = $this->get_user();
 
-        if (!$user->is_authorization_manager())
+        if (!$user || !$user->is_authorization_manager())
             return $purchase_authorizations;
 
         $purchase_authorizations = $this->ShoppingCart->purchase_authorizations([
@@ -1798,7 +1834,7 @@ class UserController extends BaseController
         $return->postprocess->message = __('Failed to add contact to this company', 'propeller-ecommerce-v2');
         $user = $this->get_user();
 
-        if (!PROPELLER_PAC_ADD_CONTACTS || !$user->is_authorization_manager()) {
+        if (!PROPELLER_PAC_ADD_CONTACTS || !$user || !$user->is_authorization_manager()) {
             $return->message = __('You don\'t have sufficient rights to add a contact to this company', 'propeller-ecommerce-v2');
             return $return;
         }

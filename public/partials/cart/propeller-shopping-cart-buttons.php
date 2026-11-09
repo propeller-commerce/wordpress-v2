@@ -51,7 +51,7 @@ $request_purchase = UserController::is_propeller_logged_in() && UserController::
                         <div class="col d-flex justify-content-end justify-content-sm-start">
                             <?php if (!UserController::is_propeller_logged_in() && PROPELLER_ANONYMOUS_ORDERS && !PROPELLER_WP_CLOSED_PORTAL && !PROPELLER_WP_SEMICLOSED_PORTAL) { ?>
                                 <?php
-                                SessionController::set('login_referrer', $this->buildUrl('', '/' . PageController::get_slug(PageType::CHECKOUT_PAGE)));
+                                SessionController::set_login_referrer($this->buildUrl('', '/' . PageController::get_slug(PageType::CHECKOUT_PAGE)));
                                 SessionController::set('register_referrer', $this->buildUrl('', '/' . PageController::get_slug(PageType::CHECKOUT_PAGE)));
                                 ?>
                                 <a href="<?php echo esc_url($this->buildUrl('', PageController::get_slug(PageType::LOGIN_PAGE))); ?>" class="btn-checkout">

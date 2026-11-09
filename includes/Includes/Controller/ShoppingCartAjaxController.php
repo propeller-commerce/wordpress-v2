@@ -734,6 +734,19 @@ class ShoppingCartAjaxController extends BaseAjaxController
         if ($this->validate_form_request('nonce')) {
             $data = $this->sanitize($_POST);
 
+            // The radios carry required, but this action is nopriv and step 3 renders no
+            // radio at all when the cart has no paymethods, so the key can be absent.
+            if (empty($data['payMethod'])) {
+                $postprocess->message = __('Please select a payment method.', 'propeller-ecommerce-v2');
+                $postprocess->error = true;
+                $postprocess->success = false;
+
+                $response->object = 'Cart';
+                $response->postprocess = $postprocess;
+
+                die(json_encode($response));
+            }
+
             $payment_data_arr = [
                 'method' => $data['payMethod']
             ];
