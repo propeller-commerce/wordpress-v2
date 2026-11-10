@@ -17,6 +17,12 @@ class PropellerUtils
 	 *
 	 * @return bool
 	 */
+	/** Fields holding a URL, which must not be rawurldecode()d. */
+	private static function is_url_field($key)
+	{
+		return strcasecmp($key, 'referrer') === 0;
+	}
+
 	private static function is_text_field($key)
 	{
 		$text_fields = ['notes', 'reference', 'extra3', 'extra4'];
@@ -46,6 +52,13 @@ class PropellerUtils
 
 				if (self::is_text_field($key) && (is_numeric($data[$key]) || is_string($data[$key]))) {
 					$data[$key] = sanitize_text_field($xss->xss_clean(wp_unslash(rawurldecode((string) $data[$key]))));
+					continue;
+				}
+
+				// A URL keeps its escaping: the rawurldecode() below would strip the
+				// %27 a slug such as Meguiar%27s only resolves with.
+				if (self::is_url_field($key) && is_string($data[$key])) {
+					$data[$key] = esc_url_raw(wp_unslash((string) $data[$key]));
 					continue;
 				}
 

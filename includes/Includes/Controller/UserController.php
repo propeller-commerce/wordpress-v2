@@ -923,16 +923,35 @@ class UserController extends BaseController
         return false;
     }
 
+    /**
+     * Host-check a redirect target without letting the sanitizer rewrite it.
+     *
+     * wp_validate_redirect() hands back the URL run through wp_sanitize_redirect(),
+     * whose allowlist drops an apostrophe, a space and anything non-ASCII - and
+     * sanitize() rawurldecodes POST data, so the referrer arrives with those bare.
+     */
+    private function validate_redirect($url)
+    {
+        $url = preg_replace('/[\x00-\x1F\x7F]/', '', (string) $url);
+
+        // Both referrer sources are absolute, so anything without a host is not one of
+        // ours - and wp_validate_redirect() answers a relative path for those, not ''.
+        if (wp_parse_url($url, PHP_URL_HOST) === null || wp_validate_redirect($url, '') === '')
+            return home_url('/');
+
+        return $url;
+    }
+
     public function get_login_redirect($userData, $referrer)
     {
         // A posted referrer is the page the form sat on, so it is the better target -
         // but it is user input, and the header form posts the login page itself when it
         // renders there, which would bounce the visitor straight back.
         if ($referrer != '' && !$this->is_login_url($referrer))
-            return wp_validate_redirect($referrer, home_url('/'));
+            return $this->validate_redirect($referrer);
 
         if (SessionController::has('login_referrer'))
-            return wp_validate_redirect(SessionController::get('login_referrer'), home_url('/'));
+            return $this->validate_redirect(SessionController::get('login_referrer'));
 
         // TODO: leave this here for now, code below has issues with the redirect url logic
         return home_url('/');

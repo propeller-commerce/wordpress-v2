@@ -94,7 +94,13 @@ class SessionController {
             return null;
 
         $value = $_SESSION[$var_name];
-        return is_string($value) ? sanitize_text_field(wp_unslash($value)) : $value;
+
+        if (!is_string($value))
+            return $value;
+
+        // Deliberately not sanitize_text_field(): it deletes percent-encoded
+        // characters, which destroys every stored URL and opaque token.
+        return wp_strip_all_tags(wp_check_invalid_utf8(wp_unslash($value)), true);
     }
 
     public static function has($var_name) {

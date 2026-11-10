@@ -9,6 +9,18 @@ A shorter, user-facing summary of each release also appears under
 `== Changelog ==` in `readme.txt`, which is what the WordPress plugin directory
 and the update screen display.
 
+## [1.2.2] - 2026-11-10
+
+### Fixed
+
+- **Signing in now returns the shopper to the exact page they asked for, even
+  when its address contains an apostrophe or a space.** Those characters were
+  dropped from the address, so a brand page such as `Meguiar's` turned into one
+  that does not exist and the shopper landed on "page not found" straight after
+  signing in. Any other stored value carrying an escaped character now survives
+  intact too. The check that stops a crafted link sending a shopper to another
+  site at sign-in is unchanged.
+
 ## [1.2.1] - 2026-11-09
 
 ### Security

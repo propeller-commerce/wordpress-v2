@@ -3,7 +3,7 @@ Contributors: Propeller Ecommerce v2
 Tags: b2b, ecommerce, propeller, graphql, wholesale
 Requires at least: 6.2
 Tested up to: 7.1
-Stable tag: 1.2.1
+Stable tag: 1.2.2
 Requires PHP: 8.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -198,6 +198,9 @@ Visit the [Propeller Documentation](https://docs.propeller-commerce.com/) or con
 
 == Changelog ==
 
+= 1.2.2 =
+* Fixed: signing in landed the shopper on "page not found" when the page they came from had an apostrophe or a space in its address, such as a brand page named Meguiar's; any other stored value carrying an escaped character survives intact too, and the protection against being sent to another site at sign-in is unchanged
+
 = 1.2.1 =
 * Security: the page a shopper returns to after signing in is validated against the site's own host, so a crafted link cannot redirect them elsewhere at sign-in
 * Security: an account page whose page type is not set under Propeller > Pages was readable by a signed-out visitor; the login gate now falls back to the page the plugin installs by default, and only when that page is genuinely the Propeller one
@@ -273,6 +276,12 @@ Visit the [Propeller Documentation](https://docs.propeller-commerce.com/) or con
 * WordPress Multisite support
 
 == Upgrade Notice ==
+
+= 1.2.2 =
+Recommended if any brand, category or product address on your site holds an
+apostrophe or a space. Shoppers arriving from such a page were sent to "page not
+found" after signing in instead of back to it. The sign-in redirect protection
+from 1.2.1 is unchanged.
 
 = 1.2.1 =
 Contains security fixes and is recommended for all sites. Two login-gate fixes
