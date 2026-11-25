@@ -366,15 +366,14 @@ class RequestHandler
                     $applied_filters = PropellerUtils::sanitize($_REQUEST);
 
                     if (!isset($applied_filters['sortInputs']))
-                        $applied_filters['sortInputs'] = PROPELLER_DEFAULT_SORT_FIELD . ',' . PROPELLER_DEFAULT_SORT_DIRECTION;
+                        $applied_filters['sortInputs'] = PROPELLER_DEFAULT_SORT_FIELD . ',' . PROPELLER_SECONDARY_SORT_FIELD . ',' . PROPELLER_DEFAULT_SORT_DIRECTION;
 
                     $filters_applied = $machineObj->process_filters($applied_filters);
                     $qry_params = $machineObj->build_search_arguments(array_merge($applied_filters, $filters_applied));
 
-                    $slug = $query_vars['slug'];
-
-                    if (is_array($slug))
-                        $slug = $slug[count($slug) - 1];
+                    // The whole path: machine slugs are not unique, so the last segment
+                    // alone can resolve to another company's machine.
+                    $slug = isset($query_vars['slug']) ? implode('/', (array) $query_vars['slug']) : '';
 
                     $data = $data = isset($propel['data']) && is_object($propel['data'])
                         ? $propel['data']
@@ -402,7 +401,7 @@ class RequestHandler
                             'title' => $data->name[0]->value . " | " .  get_bloginfo('name'),
                             'description' => wp_strip_all_tags(trim($data->description[0]->value)),
                             'type' => 'machine',
-                            'url' => $machineObj->buildUrl(PageController::get_slug(PageType::MACHINES_PAGE), $data->slug[0]->value),
+                            'url' => $machineObj->buildUrl(PageController::get_slug(PageType::MACHINES_PAGE), $slug),
                             'locale' => get_locale()
                         ];
 
@@ -783,9 +782,9 @@ class RequestHandler
 
         $index = 0;
 
-        // Cross-catalog product: empty categoryPath would leave a bare "Home".
-        // A fallback only; a populated path is kept untouched.
-        if (empty($data->categoryPath)) {
+        // categoryPath follows the default category, which may belong to another
+        // catalog. Use it only when it is this catalog's trail.
+        if (!$obj->category_path_in_catalog($data)) {
             $catalog_path = $obj->resolve_catalog_category_path($data);
 
             if (count($catalog_path))

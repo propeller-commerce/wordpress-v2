@@ -719,8 +719,9 @@ class BaseController extends PropellerApi
 
         $index = 0;
 
-        // Same fallback as pack_breadcrumbs(), for a cross-catalog product.
-        if (empty($object->categoryPath)) {
+        // categoryPath follows the default category, which may belong to another
+        // catalog. Use it only when it is this catalog's trail.
+        if (!$this->category_path_in_catalog($object)) {
             $catalog_path = $this->resolve_catalog_category_path($object);
 
             if (count($catalog_path))
@@ -842,10 +843,18 @@ class BaseController extends PropellerApi
 
         // categoryPath covers the default category only; categoryRelations carries
         // every category the product is linked to, in any catalog.
+        $has_unreadable_relation = false;
+
         if (isset($data->categoryRelations) && is_array($data->categoryRelations)) {
             foreach ($data->categoryRelations as $relation) {
-                if (!isset($relation->category) || !is_object($relation->category))
+                // The API returns a null category for one this key may not read,
+                // a hidden category typically. Its root is then unknown.
+                if (!isset($relation->category) || !is_object($relation->category)) {
+                    if (isset($relation->categoryId))
+                        $has_unreadable_relation = true;
+
                     continue;
+                }
 
                 $category = $relation->category;
 
@@ -865,6 +874,34 @@ class BaseController extends PropellerApi
             }
         }
 
+        // No relation placed the record here, but an unreadable one still might:
+        // the query is tenant-scoped, so treat unknown as in scope.
+        return $has_unreadable_relation;
+    }
+
+    /**
+     * Whether categoryPath is the trail for THIS catalog.
+     *
+     * categoryPath is the default category's ancestor chain, and the default category
+     * may sit in another catalog - so a populated path is not necessarily this
+     * channel's. Returns false when it is empty or rooted elsewhere, and the caller
+     * then resolves the path from categoryRelations instead.
+     */
+    public function category_path_in_catalog($data)
+    {
+        if (!is_object($data) || empty($data->categoryPath) || !is_array($data->categoryPath))
+            return false;
+
+        if (!defined('PROPELLER_BASE_CATALOG') || !PROPELLER_BASE_CATALOG)
+            return true;
+
+        $root = (int) PROPELLER_BASE_CATALOG;
+
+        foreach ($data->categoryPath as $node) {
+            if (isset($node->categoryId) && (int) $node->categoryId === $root)
+                return true;
+        }
+
         return false;
     }
 
@@ -872,7 +909,7 @@ class BaseController extends PropellerApi
      * The ancestor chain for a product's breadcrumb within this catalog, taken from
      * the categoryRelations entry rooted here (preferring the default relation).
      *
-     * For when categoryPath is empty, which it is for a cross-catalog product.
+     * For when categoryPath is unusable - empty, or rooted in another catalog.
      * Includes the linked category itself, matching categoryPath's shape; an empty
      * array means there is nothing better to offer.
      */

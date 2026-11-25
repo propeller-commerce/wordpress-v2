@@ -60,7 +60,7 @@ class MachineModel extends BaseModel
 
         $gql = "
             query WPMachineQuery (
-                \$slug: String
+                \$id: String
                 \$language: String
                 \$machines_language: String
                 \$machines_input: SparePartsMachineProductSearchInput
@@ -71,7 +71,7 @@ class MachineModel extends BaseModel
                 \$parts_img_search: ObjectMediaSearchInput
                 \$parts_doc_search: ObjectMediaSearchInput
             ) {
-                machine (slug: \$slug language: \$language) {
+                machine (id: \$id language: \$language) {
                     ... WPMachineNoMediaFragment
                     machines {
                         ... WPMachineFragment
@@ -120,6 +120,38 @@ class MachineModel extends BaseModel
 
         $return = new stdClass();
         $return->query = implode("\n\n", $queries);
+        $return->variables = $variables;
+
+        return $return;
+    }
+
+    /**
+     * Every installation in $installations with its machine tree, $depth levels deep,
+     * selecting only id and slug. Used to resolve a URL path to a machine id.
+     *
+     * The tree is fetched rather than filtered because SparePartsMachine.machines
+     * takes no arguments: the API cannot be asked for "the child with slug x".
+     */
+    public function machine_path($installations, $depth, $source, $language)
+    {
+        $node = 'id slug (language: $language) { value }';
+
+        $selection = $node;
+        for ($i = 0; $i < $depth; $i++)
+            $selection = $node . ' machines { ' . $selection . ' }';
+
+        $params = ['$source: String', '$language: String'];
+        $aliases = [];
+        $variables = ['source' => $source, 'language' => $language];
+
+        foreach (array_values($installations) as $index => $source_id) {
+            $params[] = "\$sourceId_$index: String";
+            $aliases[] = "installation_$index: machine(source: \$source sourceId: \$sourceId_$index language: \$language) { $selection }";
+            $variables["sourceId_$index"] = $source_id;
+        }
+
+        $return = new stdClass();
+        $return->query = 'query WPMachinePathQuery(' . implode(' ', $params) . ') { ' . implode("\n", $aliases) . ' }';
         $return->variables = $variables;
 
         return $return;

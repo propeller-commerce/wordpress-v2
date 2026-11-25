@@ -1002,6 +1002,12 @@ class ShoppingCartModel extends BaseModel
                 surcharges {
                     ... WPCartItemSurchargesFragment
                 }
+                incentive {
+                    name
+                    quantity
+                    price
+                    code
+                }
             }
         ';
         $queries = [

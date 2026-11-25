@@ -793,13 +793,16 @@ class PropellerGa4
                                     {
                                         $categories = [];
 
-                                        $category_path = isset($item->categoryPath) && is_array($item->categoryPath)
-                                            ? $item->categoryPath
-                                            : [];
+                                        $base = new BaseController();
 
-                                        // Cross-catalog product: no categoryPath, so no item_category at all.
-                                        if (!count($category_path)) {
-                                            $category_path = (new BaseController())->resolve_catalog_category_path($item);
+                                        // categoryPath follows the default category, which may belong to
+                                        // another catalog. Use it only when it is this catalog's trail.
+                                        $category_path = $base->category_path_in_catalog($item)
+                                            ? $item->categoryPath
+                                            : $base->resolve_catalog_category_path($item);
+
+                                        if (!is_array($category_path)) {
+                                            $category_path = [];
                                         }
 
                                         if (!count($category_path)) {
@@ -808,9 +811,11 @@ class PropellerGa4
 
                                         $category_index = 1;
 
+                                        $root = defined('PROPELLER_BASE_CATALOG') ? (int) PROPELLER_BASE_CATALOG : null;
+
                                         foreach ($category_path as $category) {
-                                            // Skip root category with ID 17
-                                            if (isset($category->categoryId) && $category->categoryId == 17) {
+                                            // The root carries no meaning for analytics.
+                                            if ($root && isset($category->categoryId) && (int) $category->categoryId === $root) {
                                                 continue;
                                             }
 

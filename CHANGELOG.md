@@ -9,6 +9,69 @@ A shorter, user-facing summary of each release also appears under
 `== Changelog ==` in `readme.txt`, which is what the WordPress plugin directory
 and the update screen display.
 
+## [1.3.0] - 2026-11-25
+
+### Security
+
+- **A machine page shows that installation's own machine, never another
+  company's.** Machines that share a name - every installation has a "Spare
+  parts list favourites" - all opened whichever one was created first, which
+  could belong to another company, so a shopper was shown someone else's spare
+  parts. A machine is now found by its full address, followed down from the
+  shopper's own installations, and an address outside them answers "page not
+  found". Filters, sorting, paging and search on the machine page follow the
+  same address.
+
+### Added
+
+- **Cart lines carry the promotion that discounted them.** When a promotion
+  (an incentive rule) lowers the price of a cart line, the line now arrives
+  with that promotion's name, how many pieces it covers and the discount per
+  piece. A shop's templates can use it to show the price before the promotion
+  next to the price after it. The plugin's own cart pages look the same as
+  before.
+
+### Fixed
+
+- **A machine's spare parts keep their order across pages.** The first page
+  of a machine's spare parts was sorted differently from the pages reached
+  through the page links, so going to page 2 and back showed different parts
+  on page 1, and paging forward from the first visit skipped some parts
+  altogether - on one machine, 21 of its 82 parts never appeared. Every page
+  now uses the same order, so each part shows up exactly once.
+
+- **A product's breadcrumb follows this shop's catalogue.** On a shop that
+  serves a catalogue other than the primary one, a product whose main category
+  sits in the primary catalogue showed that catalogue's trail on its page and
+  sent those categories to Google Analytics. Both now use the category the
+  product has in this shop's catalogue. A product whose main category is
+  already here keeps the trail it had.
+
+- **A product filed only under a category the shop cannot show now opens
+  normally.** Shops hide a category from the storefront without hiding the
+  products in it. Until now a product whose only category was a hidden one
+  answered "page not found" when a shopper clicked it, even though it appeared
+  in the listing and in search. It opens as it should; its breadcrumb shows just
+  "Home", because the one category it belongs to is not one the shop puts on
+  display.
+
+- **Analytics category names are right on every shop.** The top level of the
+  product category trail - the catalogue's own root, which means nothing to a
+  report - was only recognised on one shop, so everywhere else it was sent to
+  Google Analytics as the product's first category and pushed the real
+  categories down a level. Shops whose catalogue happened to contain a category
+  with the number that was recognised lost that one from their reports instead.
+  The trail now starts at the first real category on every shop.
+
+- **A code pasted from a document, an e-mail or a PDF now finds its product.**
+  Copying an article number out of Word, a PDF or a Teams message often brings
+  along characters nobody can see - a zero-width space, a soft hyphen, or a
+  space that is not quite a space. Search counted them as part of the code, so a
+  product that plainly exists returned no results, while retyping the same code,
+  or copying it off the product page, found it at once. Those characters are now
+  removed from anything typed or pasted into the storefront, so search, the
+  instant suggestions and every form read a code the way it looks.
+
 ## [1.2.2] - 2026-11-10
 
 ### Fixed

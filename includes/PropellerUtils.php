@@ -10,6 +10,33 @@ use voku\helper\AntiXSS;
 class PropellerUtils
 {
 	/**
+	 * Invisible format characters, and spaces that are not a plain space, that a
+	 * paste out of a PDF, Word, Teams or a web page drags along. ZWNJ/ZWJ are
+	 * deliberately absent: they are real joiners in Arabic, Indic and emoji.
+	 */
+	private const INVISIBLE_CHARS = '/[\x{00AD}\x{180E}\x{200B}\x{200E}\x{200F}\x{202A}-\x{202E}\x{2060}-\x{2064}\x{2066}-\x{2069}\x{FEFF}\x{FFF9}-\x{FFFB}]/u';
+	private const ODD_SPACES = '/[\x{00A0}\x{1680}\x{2000}-\x{200A}\x{202F}\x{205F}\x{3000}]/u';
+
+	/**
+	 * Drops them, and folds the odd spaces to a plain one so the trim that
+	 * sanitize_text_field() already does can reach the edges.
+	 *
+	 * @param string $value
+	 *
+	 * @return string
+	 */
+	public static function strip_invisible($value)
+	{
+		$clean = preg_replace(self::INVISIBLE_CHARS, '', (string) $value);
+
+		// null means invalid UTF-8; such a value is left as it came in.
+		if (is_null($clean))
+			return $value;
+
+		return preg_replace(self::ODD_SPACES, ' ', $clean);
+	}
+
+	/**
 	 * Fields that carry free text and must never be cast to a number, even when
 	 * the value happens to be numeric. 
 	 * 
@@ -49,6 +76,12 @@ class PropellerUtils
 			if (is_array($value))
 				$data[$key] = self::sanitize($data[$key]);
 			else {
+
+				// A pasted value can carry characters nobody can see, and one of them in
+				// front of a SKU is enough to make every search miss it. Passwords are
+				// kept byte-for-byte.
+				if (is_string($data[$key]) && stripos($key, 'password') === false)
+					$data[$key] = self::strip_invisible($data[$key]);
 
 				if (self::is_text_field($key) && (is_numeric($data[$key]) || is_string($data[$key]))) {
 					$data[$key] = sanitize_text_field($xss->xss_clean(wp_unslash(rawurldecode((string) $data[$key]))));

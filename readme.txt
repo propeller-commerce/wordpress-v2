@@ -3,7 +3,7 @@ Contributors: Propeller Ecommerce v2
 Tags: b2b, ecommerce, propeller, graphql, wholesale
 Requires at least: 6.2
 Tested up to: 7.1
-Stable tag: 1.2.2
+Stable tag: 1.3.0
 Requires PHP: 8.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -198,6 +198,15 @@ Visit the [Propeller Documentation](https://docs.propeller-commerce.com/) or con
 
 == Changelog ==
 
+= 1.3.0 =
+* Security: a machine page under My installations could show another company's machine of the same name, and its spare parts; a machine is now found by its full address within the shopper's own installations
+* Added: a cart line discounted by a promotion now carries that promotion's name, the pieces it covers and the discount per piece, so a shop's templates can show the price before and after it; the plugin's own cart pages are unchanged
+* Fixed: a machine's first page of spare parts was sorted differently from the pages after it, so page 1 changed after going to page 2 and back, and some parts never appeared on any page; every page now uses the same order
+* Fixed: on a shop serving a catalogue other than the primary one, a product whose main category sits in the primary catalogue showed that catalogue's breadcrumb and sent its categories to Google Analytics; both now follow this shop's catalogue
+* Fixed: a product filed only under a category the shop does not show answered "page not found" when clicked, although it appeared in the listing and in search; it now opens normally, with "Home" as its breadcrumb
+* Fixed: the product categories sent to Google Analytics began with the catalogue root instead of the first real category on every shop but one, shifting item_category, item_category2 and so on down a level
+* Fixed: an article number pasted from a document, an e-mail or a PDF found no products in search, because the paste carried characters nobody can see such as a zero-width space; those are now removed from anything typed or pasted into the storefront
+
 = 1.2.2 =
 * Fixed: signing in landed the shopper on "page not found" when the page they came from had an apostrophe or a space in its address, such as a brand page named Meguiar's; any other stored value carrying an escaped character survives intact too, and the protection against being sent to another site at sign-in is unchanged
 
@@ -276,6 +285,11 @@ Visit the [Propeller Documentation](https://docs.propeller-commerce.com/) or con
 * WordPress Multisite support
 
 == Upgrade Notice ==
+
+= 1.3.0 =
+Recommended for sites using My installations: a machine page could show another
+company's spare parts. Also finds pasted article numbers, opens products filed
+under hidden categories, and adds promotion details to cart lines.
 
 = 1.2.2 =
 Recommended if any brand, category or product address on your site holds an

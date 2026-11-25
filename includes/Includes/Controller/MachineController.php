@@ -167,8 +167,10 @@ class MachineController extends BaseController
         $term = isset($applied_filters['term']) ? $applied_filters['term'] : get_query_var('term');
         $term = wp_unslash($term);
 
+        // The whole path, not its last segment: machine slugs are not unique, so only the
+        // path identifies a machine. It also travels as prop_value into every AJAX call.
         if (is_array($slug))
-            $slug = $slug[count($slug) - 1];
+            $slug = implode('/', $slug);
 
         $this->data = isset($propel['data'])
             ? $propel['data']
@@ -315,9 +317,18 @@ class MachineController extends BaseController
         return $installations;
     }
 
+    /**
+     * @param string|array $slug The machine's URL path below the machines page: an
+     *                           array of segments or 'installation/section/machine'.
+     */
     public function get_machines($slug, $qry_params = null, $is_ajax = false)
     {
         $type = 'machine';
+
+        $machine_id = $this->resolve_machine_id($slug);
+
+        if (!$machine_id)
+            return null;
 
         if (!isset($qry_params['language']))
             $qry_params['language'] = PROPELLER_LANG;
@@ -329,7 +340,13 @@ class MachineController extends BaseController
             $qry_params['offset'] = intval(PROPELLER_DEFAULT_OFFSET);
 
         if (!isset($qry_params['sortInputs']))
-            $qry_params['sortInputs'] = ['field' => PROPELLER_DEFAULT_SORT_FIELD, 'order' => PROPELLER_DEFAULT_SORT_DIRECTION];
+            $qry_params['sortInputs'] = [[
+                'field' => PROPELLER_DEFAULT_SORT_FIELD,
+                'order' => PROPELLER_DEFAULT_SORT_DIRECTION
+            ], [
+                'field' => PROPELLER_SECONDARY_SORT_FIELD,
+                'order' => PROPELLER_DEFAULT_SORT_DIRECTION
+            ]];
 
         if (!isset($qry_params['statuses']))
             $qry_params['statuses'] = ["A", "P", "T", "S"];
@@ -338,7 +355,7 @@ class MachineController extends BaseController
 
         $gql = $this->model->get_machines(
             [
-                'slug' => $slug
+                'id' => $machine_id
             ],
             $qry_params,
             Media::get([
@@ -358,5 +375,62 @@ class MachineController extends BaseController
         // var_dump(json_encode($gql->variables));
 
         return $this->query($gql, $type);
+    }
+
+    /**
+     * The id of the machine at a URL path, walked down from the company's own
+     * installations (MY_INSTALLATIONS), or null.
+     *
+     * machine(slug:) cannot be used: machine slugs are not unique (CLOUD-3304) and it
+     * returns the oldest machine holding one, so the last segment alone can land on
+     * another company's machine with the same name. Starting from MY_INSTALLATIONS
+     * also means a machine outside the contact's installations never resolves.
+     *
+     * ponytail: one extra query per page and AJAX call; cache path -> id in the
+     * session if that shows up, re-resolving when a cached id stops answering.
+     */
+    public function resolve_machine_id($slug)
+    {
+        $path = array_values(array_filter(is_array($slug) ? $slug : explode('/', (string) $slug), 'strlen'));
+
+        if (!count($path) || !SessionController::has('MY_INSTALLATIONS'))
+            return null;
+
+        $installations = array_filter(array_map('trim', explode(',', (string) SessionController::get('MY_INSTALLATIONS'))), 'strlen');
+
+        if (!count($installations))
+            return null;
+
+        $gql = $this->model->machine_path($installations, count($path) - 1, self::SOURCE, 'EN');
+
+        $result = $this->query($gql, null);
+
+        if (!is_object($result))
+            return null;
+
+        return $this->find_machine_id(array_values((array) $result), $path);
+    }
+
+    /**
+     * Depth-first, so a dead end under one sibling still tries another with the same slug.
+     * Both sides are decoded: page query vars arrive raw, AJAX values already decoded,
+     * and some stored slugs carry their own escapes (%27).
+     */
+    private function find_machine_id($machines, $path)
+    {
+        foreach ($machines as $machine) {
+            if (!is_object($machine) || empty($machine->slug) || rawurldecode((string) $machine->slug[0]->value) !== rawurldecode($path[0]))
+                continue;
+
+            if (count($path) == 1)
+                return $machine->id;
+
+            $id = $this->find_machine_id($machine->machines ?? [], array_slice($path, 1));
+
+            if ($id)
+                return $id;
+        }
+
+        return null;
     }
 }

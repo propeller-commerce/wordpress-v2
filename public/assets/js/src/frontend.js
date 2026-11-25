@@ -82,13 +82,15 @@
             Propeller.Global.scrollTo(Propeller.product_container);
             var page_data = {};
 
-            // var url_chunks = new RegExp(`\/(${PropellerHelper.slugs.machines})\/(.*?)\/`).exec(window.location.pathname);
-            var url_chunks = window.location.pathname.split('/');
-
             if (state)
                 page_data = state;
             else {
-                page_data.slug = url_chunks[url_chunks.length - 2];
+                // The whole path below the machines page: machine slugs are not unique,
+                // so the server resolves the machine from every segment, not the last one.
+                var marker = '/' + PropellerHelper.slugs.machines + '/';
+                var pathname = window.location.pathname;
+
+                page_data.slug = pathname.substring(pathname.indexOf(marker) + marker.length).replace(/\/+$/, '');
                 page_data.action = 'propel_do_machine';
             }
 
