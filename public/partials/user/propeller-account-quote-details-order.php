@@ -11,7 +11,7 @@ if ($order->invalid) {
     ?>
     <div class="col-12">
         <div class="alert alert-danger" role="alert">
-            <?php echo esc_html(__('This quote is no longer valid. Reason: ', 'propeller-ecommerce-v2') . $order->invalidationReason); ?>
+            <?php echo esc_html(__('This quote is no longer valid. Reason:', 'propeller-ecommerce-v2') . ' ' . $order->invalidationReason); ?>
         </div>
     </div>
     <?php
@@ -61,7 +61,7 @@ if ($is_valid) { ?>
                         <div class="col-12">
                             <label class="form-check-label">
                                 <input class="form-check-input" type="checkbox" name="termsConditions" id="termsConditions" value="Y" required aria-required="true">
-                                <span><?php echo esc_html(__('I agree with the ', 'propeller-ecommerce-v2')); ?> <a href="<?php echo esc_url($this->buildUrl('', PageController::get_slug(PageType::TERMS_CONDITIONS_PAGE))); ?>" target="_blank"><?php echo esc_html(__('Terms and Conditions', 'propeller-ecommerce-v2')); ?></a></span>
+                                <span><?php echo esc_html(__('I agree with the', 'propeller-ecommerce-v2')); ?> <a href="<?php echo esc_url($this->buildUrl('', PageController::get_slug(PageType::TERMS_CONDITIONS_PAGE))); ?>" target="_blank"><?php echo esc_html(__('Terms and Conditions', 'propeller-ecommerce-v2')); ?></a></span>
                             </label>
                         </div>
                     </div>

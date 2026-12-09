@@ -118,7 +118,7 @@ if (!defined('PROPELLER_DATE_FORMAT'))
 
 /* The following constants must not be overwritten at all costs */
 
-define('PROPELLER_VERSION',                 '1.3.0');
+define('PROPELLER_VERSION',                 '1.4.0');
 define('PROPELLER_PLUGIN_NAME',            'propeller-ecommerce-v2');
 // Keep in step with the highest includes/Migrations/migration_*.php. Note the
 // runner globs and float-casts those names, so 0.10 would sort before 0.2 and

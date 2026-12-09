@@ -9,6 +9,84 @@ A shorter, user-facing summary of each release also appears under
 `== Changelog ==` in `readme.txt`, which is what the WordPress plugin directory
 and the update screen display.
 
+## [1.4.0] - 2026-12-09
+
+### Changed
+
+- **Seven texts no longer end in a space**: "Synchronized valuesets:", the two
+  Yoast sitemap notices, the three lines of the return confirmation and "This
+  quote is no longer valid. Reason:". What shoppers see is unchanged, but a
+  translation made for the old text no longer applies; after "Scan for new
+  translations", translate these seven again. The quantity on a return form's
+  bundle lines now uses the same "x" translation as the cart.
+
+### Fixed
+
+- **An order goes out with the order type and delivery address the shopper
+  confirmed.** All tabs and windows of one account share a cart. Continuing from
+  a delivery step opened earlier (in another tab, or reached with the back
+  button) switched the order type back but kept the other type's delivery
+  address, so a regular order could go to a dropshipment customer's address.
+  Changing the order type at the delivery step now resets the delivery address
+  to the company's default; the invoice address chosen in the first step is
+  kept. "Place order" is also refused, with "Your order was changed in another
+  window or tab. Reload this page and check your order before you place it.",
+  when the order type or delivery address has changed since the confirmation
+  page was shown.
+  Custom checkout templates get the check through the summary's submit button;
+  a template that posts its own order form needs a `checkout_state` field,
+  filled from `checkout_state()`, to be checked.
+- **A favorites list keeps the right product count when items are removed from
+  it.** The count was worked out in the browser and could drop to 0 until the
+  page was reloaded; it now comes from the shop with every removal, including
+  the last items on a later page.
+- **Removing a product from several favorites lists at once reports each
+  list's own result.** The message repeated the first list's outcome for every
+  list. Adding and removing favorites also no longer write warnings to the PHP
+  error log.
+- **"Remove from this list" and "Delete" keep working on every page of a
+  favorites list.** After going to another page of the list, or adding a
+  product from the list's own page, both dialogs opened without their question
+  and buttons, so selected products could not be removed and the list could not
+  be deleted until the page was reloaded.
+- **The greeting after signing in is translated.** It always read "Welcome",
+  in English and with a double space before the name, whatever the shop's
+  language; it now uses the same translation as the account menu's "Welcome".
+- **Translations saved in the Translation Editor stay saved.** Saving could
+  empty the translation of another text, so texts such as "Welcome" and
+  "I agree with the" fell back to English after the next save, however often
+  they were translated. Texts that begin or end with a space, contain a double
+  space or contain HTML, such as the password-reset link, could not be saved at
+  all, although the editor said "Translations saved". Translations now keep
+  their HTML and spacing as typed, and the quote page's "I agree with the" uses
+  the same translation as checkout. A valueset text that also appears
+  elsewhere in the shop, such as a country name, is labelled "valuesets" and
+  saved on its own instead of overwriting the other.
+- **Synchronizing valuesets fills the Translation Editor correctly.** On a shop
+  with more than one translation file, every sync overwrote all of them with
+  the contents of one file, so the other languages lost their translations,
+  and the translation template was filled with that language too. Each sync
+  also kept only the valuesets from its last page - a handful out of
+  hundreds - paired them with the wrong language, added an empty row and
+  wrote thousands of warnings to the PHP error log. Now every valueset and
+  value appears once, each language file receives that language's text from
+  the shop, a Belgian or other regional file gets its language rather than its
+  country's, and a sync that cannot reach the shop changes nothing.
+- **The Translation Editor no longer falls back to another file when the chosen
+  one is missing**, for instance after it was deleted in another tab. Saving
+  ended in a critical error, publishing wrote a stray translation file, and
+  creating a file merged with previous translations took them from a different
+  language. It now answers "Please select a translations file" and changes
+  nothing.
+- **Turning on "Apply Read/Write rules" for a page in Propeller > Pages takes
+  effect.** Saving left the page's new addresses unknown to WordPress, so its
+  links - a favorites list, for example - answered "page not found" until
+  something else rebuilt the site's addresses. They now work from the next page
+  view.
+- **Opening a wp-admin page no longer rebuilds the shop's addresses.** Every
+  admin page view dropped all product, category and other shop addresses, and
+  the next shop page rebuilt them: two full rebuilds per admin click.
+
 ## [1.3.0] - 2026-11-25
 
 ### Security

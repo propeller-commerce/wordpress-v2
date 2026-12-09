@@ -428,10 +428,10 @@ class FavoriteController extends BaseController
 
             $return->class = isset($data['class']) ? strtolower($data['class']) : '';
 
-            if (is_array($data['product_id']) && array_key_exists('product_id', $data) && count($data['product_id']) == 1)
+            if (is_array($data['product_id'] ?? null) && count($data['product_id']) == 1)
                 $return->id = $data['product_id'][0];
 
-            if (is_array($data['cluster_id']) && array_key_exists('cluster_id', $data) && count($data['cluster_id']) == 1)
+            if (is_array($data['cluster_id'] ?? null) && count($data['cluster_id']) == 1)
                 $return->id = $data['cluster_id'][0];
 
             $products = [];

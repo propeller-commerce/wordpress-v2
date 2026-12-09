@@ -5,6 +5,7 @@ namespace Propeller\Admin;
 if (! defined('ABSPATH')) exit;
 
 use Gettext\Translation;
+use Gettext\Translations;
 use Propeller\Includes\Controller\ValuesetController;
 use stdClass;
 
@@ -31,170 +32,124 @@ class PropellerValuesets extends PropellerTranslations
 
         $valuesetsController = new ValuesetController();
 
-        $return = new stdClass();
-        $return->success = true;
-
         $pages = 1;
-        $offset = 20;
+        $found = 0;
+        // One [LANGUAGE => text] per valueset and per valueset item, from every page.
+        $translatables = [];
 
         for ($page = 1; $page <= $pages; $page++) {
-            $valuesets = $valuesetsController->get_valuesets(['page' => $page, 'offset' => $offset]);
+            $valuesets = $valuesetsController->get_valuesets(['page' => $page, 'offset' => 20]);
 
-            if (is_object($valuesets) && isset($valuesets->itemsFound) && $valuesets->itemsFound > 0) {
-                if ($pages == 1 && $page == 1) {
-                    $return->message = __("Synchronized valuesets: ", "propeller-ecommerce-v2") . $valuesets->itemsFound;
-                    $pages = $valuesets->pages;
-                }
+            // A failed page is not "no valuesets": writing now would delete the translations of every valueset on it.
+            if (!is_object($valuesets) || !isset($valuesets->items) || !is_array($valuesets->items)) {
+                propel_log('Valueset sync stopped at page ' . $page . ': ' . wp_json_encode($valuesets) . "\r\n");
 
-                $translatables = [];
-                $languages = [];
-                $default_lang = null;
+                die(wp_json_encode(['success' => false, 'message' => __('Valuesets could not be loaded, nothing was changed', 'propeller-ecommerce-v2')]));
+            }
 
-                foreach ($valuesets->items as $valset) {
-                    if (is_array($valset->descriptions) && count($valset->descriptions)) {
-                        foreach ($valset->descriptions as $desc) {
-                            $translatables[] = [
-                                $desc->language => $desc->value
-                            ];
+            $pages = (int) $valuesets->pages;
+            $found = (int) $valuesets->itemsFound;
 
-                            if (!in_array($desc->language, $languages))
-                                $languages[] = $desc->language;
-                        }
-                    }
+            foreach ($valuesets->items as $valset) {
+                $translatables[] = $this->texts_by_language($valset->descriptions ?? []);
 
-                    if ($valset->valuesetItems->itemsFound > 0) {
-                        foreach ($valset->valuesetItems->items as $item) {
-                            if (is_array($item->descriptions) && count($item->descriptions)) {
-                                foreach ($item->descriptions as $desc) {
-                                    if (!is_numeric($desc->value)) {
-                                        $translatables[$item->value] = [
-                                            $desc->language => $desc->value
-                                        ];
-                                    }
-
-                                    if (!in_array($desc->language, $languages))
-                                        $languages[] = $desc->language;
-                                }
-                            }
-                        }
-                    }
-                }
-
-                if (sizeof($translatables)) {
-                    $domain = PROPELLER_PLUGIN_NAME;
-                    $template_file = $this->translations_path . DIRECTORY_SEPARATOR . $domain . '.pot';
-                    $existing_translations = $this->load_translation($template_file);
-
-                    $new_valset_trans_arr = [];
-                    $prev_valset_trans_arr = [];
-
-                    // get all translations with the 'valuesets' context
-                    foreach ($existing_translations->getTranslations() as $tr) {
-                        if ($tr->getContext() == self::VALUESETS_CONTEXT)
-                            $prev_valset_trans_arr[] = $tr;
-                    }
-
-                    foreach ($translatables as $value => $translatable) {
-                        $inner_languages = array_keys($translatable);
-
-                        if (!$default_lang) {
-                            if (in_array("EN", $inner_languages))
-                                $default_lang = "EN";
-                            else if (in_array("NL", $inner_languages))
-                                $default_lang = "NL";
-                        }
-
-                        $value = $translatable[$default_lang];
-                        $value = htmlspecialchars_decode($value);
-                        $value = stripslashes($value);
-
-                        $translation = Translation::create(self::VALUESETS_CONTEXT, $value);
-
-                        $new_valset_trans_arr[] = $translation;
-
-                        if (!$existing_translations->has($translation))
-                            $existing_translations->add($translation);
-                    }
-
-                    // Delete all possible translations that are not in the new translations array
-                    $deleted_translations = [];
-                    foreach ($prev_valset_trans_arr as $prev_trans) {
-                        $trans_found = array_filter($new_valset_trans_arr, function ($tr) use ($prev_trans) {
-                            return $tr->getOriginal() == $prev_trans->getOriginal();
-                        });
-
-                        if (!count($trans_found)) {
-                            $deleted_translations[] = $prev_trans;
-
-                            $existing_translations->remove($prev_trans);
-                        }
-                    }
-
-                    // Save template file with definitions for valuesets
-                    $this->apply_headers($existing_translations);
-                    $this->po_generator->generateFile($existing_translations, $template_file);
-
-                    // Merge the newest valueset strings into the translations files and add translations
-                    $this->get_files();
-
-                    $lang_translations = [];
-
-                    foreach ($this->translations as $translation_file) {
-                        $translations_language = $this->get_file_language($translation_file);
-
-                        $lang_translations[$translations_language] = $this->load_translation($translation_file);
-
-                        $merged_translations = $lang_translations[$translations_language]->mergeWith($existing_translations);
-
-                        foreach ($deleted_translations as $del)
-                            $merged_translations->remove($del);
-
-                        foreach ($translatables as $index => $translatable) {
-                            if ($translations_language == $default_lang && $default_lang == 'EN')
-                                continue;
-
-                            // $original = $translatable[$default_lang];
-                            $translation_string = $translatable[$translations_language];
-
-                            if ($translation_string) {
-                                $valset_translation = $merged_translations->find(self::VALUESETS_CONTEXT, $translation_string);
-
-                                if ($valset_translation) {
-                                    $translation_string = htmlspecialchars_decode($translation_string);
-                                    $translation_string = stripslashes($translation_string);
-
-                                    $valset_translation->translate($translation_string);
-                                }
-                            }
-                        }
-
-                        $this->po_generator->generateFile($merged_translations, $translation_file);
-
-                        $path_parts = pathinfo($translation_file);
-
-                        $this->mo_generator->generateFile($merged_translations, $this->translations_path . DIRECTORY_SEPARATOR . sanitize_text_field($path_parts['filename']) . '.mo');
-                    }
-                }
+                foreach ($valset->valuesetItems->items ?? [] as $item)
+                    $translatables[] = $this->texts_by_language($item->descriptions ?? []);
             }
         }
 
-        die(json_encode($return));
+        // msgid => texts. The msgid is the English text, else the Dutch, else the first language given.
+        $entries = [];
+        foreach ($translatables as $texts) {
+            if (count($texts))
+                $entries[(string) ($texts['EN'] ?? $texts['NL'] ?? reset($texts))] ??= $texts;
+        }
+
+        $return = new stdClass();
+        $return->success = true;
+        $return->message = __('Synchronized valuesets:', 'propeller-ecommerce-v2') . ' ' . $found;
+
+        if (!count($entries))
+            die(wp_json_encode($return));
+
+        $domain        = PROPELLER_PLUGIN_NAME;
+        $template_file = $this->translations_path . DIRECTORY_SEPARATOR . $domain . '.pot';
+        // The .pot is not in $this->translations, so load_translation() cannot find it.
+        $template = is_file($template_file) ? $this->loader->loadFile($template_file) : Translations::create($domain);
+
+        $this->prune_valuesets($template, $entries);
+
+        foreach (array_keys($entries) as $msgid) {
+            $entry = Translation::create(self::VALUESETS_CONTEXT, (string) $msgid);
+
+            if (!$template->has($entry))
+                $template->add($entry);
+        }
+
+        $this->apply_headers($template);
+        $this->po_generator->generateFile($template, $template_file);
+
+        // $this->translations is already filled by the constructor; calling get_files() again appended every file twice.
+        foreach ($this->translations as $translation_file) {
+            $language = $this->get_file_language($translation_file);
+            $po       = $this->load_translation($translation_file);
+
+            if (!$po instanceof Translations)
+                continue;
+
+            // A clone: mergeWith() adds the template's own entry objects, so translating one leaked into the next file.
+            $po = $po->mergeWith(clone $template);
+            $this->prune_valuesets($po, $entries);
+
+            // Each file gets its own language's text, found by the msgid; the msgid's own language needs none.
+            foreach ($entries as $msgid => $texts) {
+                $text  = $texts[$language] ?? '';
+                $entry = $po->find(self::VALUESETS_CONTEXT, (string) $msgid);
+
+                if ($entry && '' !== $text && $text !== (string) $msgid)
+                    $entry->translate($text);
+            }
+
+            $this->po_generator->generateFile($po, $translation_file);
+            $this->mo_generator->generateFile($po, $this->translations_path . DIRECTORY_SEPARATOR . sanitize_text_field(pathinfo($translation_file, PATHINFO_FILENAME)) . '.mo');
+        }
+
+        die(wp_json_encode($return));
+    }
+
+    /**
+     * [LANGUAGE => text] from an API descriptions list, leaving out blanks and numbers.
+     */
+    private function texts_by_language($descriptions)
+    {
+        $texts = [];
+
+        foreach ((array) $descriptions as $desc) {
+            $value = isset($desc->language, $desc->value) ? stripslashes(htmlspecialchars_decode((string) $desc->value)) : '';
+
+            if ('' !== trim($value) && !is_numeric($value))
+                $texts[strtoupper($desc->language)] = $value;
+        }
+
+        return $texts;
+    }
+
+    /**
+     * Drops valueset entries the API no longer has, including the empty msgid earlier syncs wrote.
+     */
+    private function prune_valuesets(Translations $translations, array $entries)
+    {
+        foreach ($translations->getTranslations() as $entry) {
+            if ($entry->getContext() === self::VALUESETS_CONTEXT && !isset($entries[$entry->getOriginal()]))
+                $translations->remove($entry);
+        }
     }
 
     public function get_file_language($file_name)
     {
-        $name_chunks = explode('-', $file_name);
+        // propeller-ecommerce-v2-nl_BE.po -> NL: the API speaks the locale's language, not its country.
+        $locale = substr(strrchr('-' . pathinfo($file_name, PATHINFO_FILENAME), '-'), 1);
 
-        $locale = explode('.', $name_chunks[sizeof($name_chunks) - 1])[0];
-
-        if (str_contains($locale, '_'))
-            $locale_lang = explode('_', $locale)[1];
-        else
-            $locale_lang = $locale;
-
-        if ($locale_lang == 'US' || $locale_lang == 'GB')
-            return "EN";
-
-        return strtoupper($locale_lang);
+        return strtoupper(explode('_', $locale)[0]);
     }
 }

@@ -554,11 +554,25 @@ class ShoppingCartAjaxController extends BaseAjaxController
             // ICP is decided server-side (ShoppingCartController::ics_icp), never by the client.
             unset($data['icp']);
 
-            $method = $data['method'];
+            // A step 2 form that doesn't post a method (a dropshipment page, whose address is set through its
+            // own form) keeps the cart's order type.
+            $current_method = $this->shoppingCart->get_postage_data()->method ?? null;
+            $method = $data['method'] ?? $current_method;
+
             $addressController = new AddressController();
             $addressController->set_user();
 
+            // A step 2 page opened earlier (in another tab, or reached with the back button) switches the type
+            // back and kept the other type's delivery address: a regular order went out to a dropshipment
+            // address. So a type change resets the delivery address; the invoice address chosen at step 1 stays.
+            $type_changed = $method != $current_method;
+
             $this->shoppingCart->change_order_type($method, false);
+
+            if ($type_changed) {
+                $this->shoppingCart->set_user_default_delivery_address();
+                SessionController::set(PROPELLER_DEFAULT_DELIVERY_ADDRESS_CHANGED, false);
+            }
 
             $is_pickup = $method == $this->shoppingCart->get_order_types()->items[OrderType::PICKUP]->value;
 

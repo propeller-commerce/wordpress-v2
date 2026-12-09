@@ -58,10 +58,17 @@ function propeller_rewrites_init()
 		}
 	}
 
-	// Check to see if first rw propeller rule doesn't exist
-	// if so, flush rw rules only once
-	$rules = get_option('rewrite_rules');
-	if (!isset($rules[array_key_first($propel_rw)]))
+	// wp-admin does not load the page list, so there is nothing to check. An empty list used to
+	// count as "rules missing" and flush on every admin page view, dropping every Propeller route
+	// until the next storefront request flushed them back.
+	if (!$propel_rw)
+		return;
+
+	// Flush when any Propeller rule is missing, not just the first. Saving Propeller > Pages
+	// flushes with the page list read before the save, so a page newly set to "Apply Read/Write
+	// rules" never got its rule: its URLs (a favorites list, say) answered 404.
+	// ponytail: a rule for a page switched off stays until the next flush; it still resolves.
+	if (array_diff_key($propel_rw, (array) get_option('rewrite_rules')))
 		propel_purge_caches();
 
 	foreach ($propel_rw as $rule => $url)

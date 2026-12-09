@@ -194,6 +194,10 @@ if (isset($_REQUEST['file']) && !empty($_REQUEST['file']) && isset($_REQUEST['op
 
                                             <td>
                                                 <input type="text" class="border form-control" readonly name="original[<?php echo esc_attr(intval($index)); ?>]" value="<?php echo esc_attr(htmlspecialchars($translation->getOriginal())); ?>" />
+                                                <?php if (null !== $translation->getContext()) { ?>
+                                                    <input type="hidden" name="context[<?php echo esc_attr(intval($index)); ?>]" value="<?php echo esc_attr(htmlspecialchars($translation->getContext())); ?>" />
+                                                    <small class="text-secondary"><?php echo esc_html($translation->getContext()); ?></small>
+                                                <?php } ?>
                                             </td>
                                             <td>
                                                 <input type="text" class="border form-control" name="translation[<?php echo esc_attr(intval($index)); ?>]" value="<?php echo esc_attr(htmlspecialchars($translation->getTranslation())); ?>" />

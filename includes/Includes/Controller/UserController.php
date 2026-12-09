@@ -585,7 +585,7 @@ class UserController extends BaseController
                         $this->propeller_wp_login($userData);
                     }
 
-                    $postprocess->message = __('Welcome ', 'propeller-ecommerce-v2') . ' ' . $userData->firstName;
+                    $postprocess->message = __('Welcome', 'propeller-ecommerce-v2') . ' ' . $userData->firstName;
 
                     $this->postprocess_login();
 
@@ -682,7 +682,7 @@ class UserController extends BaseController
                         $this->propeller_wp_login($userData);
                     }
 
-                    $postprocess->message = __('Welcome ', 'propeller-ecommerce-v2') . ' ' . $userData->firstName;
+                    $postprocess->message = __('Welcome', 'propeller-ecommerce-v2') . ' ' . $userData->firstName;
 
                     $this->postprocess_login();
 
@@ -757,7 +757,7 @@ class UserController extends BaseController
                 $this->propeller_wp_login($userData);
             }
 
-            $postprocess->message = __('Welcome ', 'propeller-ecommerce-v2') . ' ' . $userData->firstName;
+            $postprocess->message = __('Welcome', 'propeller-ecommerce-v2') . ' ' . $userData->firstName;
 
             $this->postprocess_login();
 

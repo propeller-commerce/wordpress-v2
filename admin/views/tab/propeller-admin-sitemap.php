@@ -188,7 +188,7 @@
                                 if ($sitemap->yoast_active()) {
                             ?>
                                     <div class="yst-plugin active"><?php echo esc_html(__('Active', 'propeller-ecommerce-v2')); ?></div>
-                                    <p><?php echo esc_html(__('Yoast plugin is active! You can check your sitemap here: ', 'propeller-ecommerce-v2')); ?></p>
+                                    <p><?php echo esc_html(__('Yoast plugin is active! You can check your sitemap here:', 'propeller-ecommerce-v2')); ?></p>
                                     <a href="<?php echo esc_url(home_url('/sitemap_index.xml')); ?>" target="_blank">
                                         <?php echo esc_html('sitemap_index.xml'); ?>
                                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link h-3 w-3">
@@ -214,7 +214,7 @@
                                     </div>
                                 <?php } else { ?>
                                     <div class="yst-plugin inactive"><?php echo esc_html(__('Not active', 'propeller-ecommerce-v2')); ?></div>
-                                    <p><?php echo esc_html(__('You are not using Yoast! You can check your sitemap here: ', 'propeller-ecommerce-v2')); ?></p>
+                                    <p><?php echo esc_html(__('You are not using Yoast! You can check your sitemap here:', 'propeller-ecommerce-v2')); ?></p>
                                     <a href="<?php echo esc_url(home_url('/sitemap.xml')); ?>" target="_blank">
                                         <?php echo esc_html('sitemap.xml'); ?>
                                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link h-3 w-3">

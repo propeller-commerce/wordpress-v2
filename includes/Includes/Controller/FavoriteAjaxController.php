@@ -149,28 +149,38 @@ class FavoriteAjaxController extends BaseAjaxController
         if (is_object($response)) {
             $index = 0;
             $return->message = '';
-            $return->class = $data['class'];
+            // Only the product favorites modal posts `class`; product.js reads it back from there.
+            $return->class = $data['class'] ?? null;
 
-            if (is_array($data['product_id']) && array_key_exists('product_id', $data) && count($data['product_id']) == 1)
+            if (is_array($data['product_id'] ?? null) && count($data['product_id']) == 1)
                 $return->id = $data['product_id'][0];
 
-            if (is_array($data['cluster_id']) && array_key_exists('cluster_id', $data) && count($data['cluster_id']) == 1)
+            if (is_array($data['cluster_id'] ?? null) && count($data['cluster_id']) == 1)
                 $return->id = $data['cluster_id'][0];
 
-            foreach ($data['list_id'] as $list_id) {
-                $response_key = "favRemoveList_$index";
-                $single_response = $response->$response_key;
+            $fav_lists = SessionController::get(PROPELLER_USER_FAV_LISTS)->items ?? [];
 
-                $found = array_filter(SessionController::get(PROPELLER_USER_FAV_LISTS)->items, function ($fav_list) use ($list_id) {
+            // The card and bulk-remove forms post a single list_id, the favorites modal list_id[].
+            $list_ids = (array) $data['list_id'];
+
+            // The list page posts one list; hand it the server's count instead of the browser's arithmetic.
+            if (count($list_ids) == 1 && isset($response->favRemoveList_0->id))
+                $return->total_count = ($response->favRemoveList_0->products->itemsFound ?? 0) + ($response->favRemoveList_0->clusters->itemsFound ?? 0);
+
+            foreach ($list_ids as $list_id) {
+                $response_key = "favRemoveList_" . $index++;
+
+                $found = array_filter($fav_lists, function ($fav_list) use ($list_id) {
                     return $fav_list->id == $list_id;
                 });
 
-                $list = current($found);
+                // The session's lists can be stale; fall back to the id rather than warn.
+                $list_name = esc_html(current($found)->name ?? $list_id);
 
-                if (isset($single_response->id))
-                    $return->message .= __('Favorite item removed from', 'propeller-ecommerce-v2') . ' ' . $list->name . '<br />';
+                if (isset($response->$response_key->id))
+                    $return->message .= __('Favorite item removed from', 'propeller-ecommerce-v2') . ' ' . $list_name . '<br />';
                 else
-                    $return->message .= __('An error ocurred removing this favorite item from', 'propeller-ecommerce-v2') . ' ' . $list->name . '<br />';
+                    $return->message .= __('An error ocurred removing this favorite item from', 'propeller-ecommerce-v2') . ' ' . $list_name . '<br />';
             }
 
             $return->success = true;

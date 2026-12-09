@@ -356,16 +356,13 @@ class PropellerTranslations
 		$res->position = -1;
 		$res->file     = '';
 
-		if (count($this->translations)) {
-			foreach ($this->translations as $translation_file) {
-				if (basename($translation_file) == $file) {
-					$res->position++;
-					$res->file = $translation_file;
+		// basename() both sides: sync_valuesets() passes full paths. A miss stays -1; it used to load the last .po.
+		foreach ($this->translations as $position => $translation_file) {
+			if (basename($translation_file) == basename($file)) {
+				$res->position = $position;
+				$res->file     = $translation_file;
 
-					break;
-				}
-
-				$res->position++;
+				break;
 			}
 		}
 
@@ -406,26 +403,42 @@ class PropellerTranslations
 			$translations      = $this->load_translation(wp_unslash($_data['po_file']));
 			$translations_file = $this->get_translations_file(wp_unslash($_data['po_file']));
 
-			for ($i = 0; $i <= count($_data['original']); $i++) {
+			if (!$translations instanceof Translations) {
+				die(wp_json_encode([
+					'success' => false,
+					'message' => __('Please select a translations file', 'propeller-ecommerce-v2')
+				]));
+			}
+
+			// Not through sanitize(): it trims and strips tags, so "Welcome " found and overwrote "Welcome".
+			// An original is a lookup key only matched against this .po; a translation keeps its HTML and spaces.
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- see above; nonce and capability verified.
+			$originals = isset($_POST['original']) && is_array($_POST['original']) ? wp_unslash($_POST['original']) : [];
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- filtered per value below.
+			$values    = isset($_POST['translation']) && is_array($_POST['translation']) ? wp_unslash($_POST['translation']) : [];
+			// The same text can be a plain entry and a valuesets entry; without its context a row wrote its twin.
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- lookup keys, like the originals.
+			$contexts  = isset($_POST['context']) && is_array($_POST['context']) ? wp_unslash($_POST['context']) : [];
+			$raw_html  = current_user_can('unfiltered_html');
+
+			foreach ($originals as $i => $original) {
 				try {
-					if (empty($_data['original'][$i])) {
+					if (!is_string($original) || '' === $original) {
 						continue;
 					}
 
-					$_data['original'][$i] = htmlspecialchars_decode($_data['original'][$i]);
-					$_data['original'][$i] = stripslashes($_data['original'][$i]);
+					$context     = isset($contexts[$i]) && is_string($contexts[$i]) ? $contexts[$i] : null;
+					$translation = $translations->find($context, $original);
 
-					$translation = $translations->find(null, $_data['original'][$i]);
-
-					if (!$translation)
-						$translation = $translations->find(PropellerValuesets::VALUESETS_CONTEXT, $_data['original'][$i]);
+					// A page rendered before contexts were posted sends none.
+					if (!$translation && null === $context)
+						$translation = $translations->find(PropellerValuesets::VALUESETS_CONTEXT, $original);
 
 					if ($translation) {
-						$_data['translation'][$i] = htmlspecialchars_decode($_data['translation'][$i]);
-						$_data['translation'][$i] = wp_unslash($_data['translation'][$i]);
-						$translation->translate($_data['translation'][$i]);
+						$value = isset($values[$i]) && is_string($values[$i]) ? $values[$i] : '';
+						$translation->translate($raw_html ? $value : wp_kses_post($value));
 					} else {
-						propel_log("- Original string for " . $_data['original'][$i] . " not found\r\n");
+						propel_log("- Original string for " . $original . " not found\r\n");
 					}
 				} catch (Exception $ex) {
 					$success = false;
@@ -540,6 +553,9 @@ class PropellerTranslations
 				if (isset($data['merge']) && ! empty($data['merge'])) {
 					$old_translations = $this->load_translation(wp_unslash($data['merge']));
 
+					if (!$old_translations instanceof Translations)
+						throw new Exception(__('Please select a translations file', 'propeller-ecommerce-v2'));
+
 					$new_translations = $old_translations->mergeWith($translations);
 				}
 
@@ -596,6 +612,9 @@ class PropellerTranslations
 
 				$translations      = $this->load_translation(sanitize_text_field($_data['po_file']));
 				$translations_file = $this->get_translations_file(sanitize_text_field($_data['po_file']));
+
+				if (!$translations instanceof Translations)
+					throw new Exception(__('Please select a translations file', 'propeller-ecommerce-v2'));
 
 				$path_parts = pathinfo($translations_file->file);
 

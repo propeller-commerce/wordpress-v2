@@ -2,6 +2,7 @@
 if ( ! defined( 'ABSPATH' ) ) exit;
 use Propeller\Includes\Controller\SessionController;
 ?>
+<input type="hidden" name="checkout_state" value="<?php echo esc_attr($this->checkout_state()); ?>" />
 <div class="row form-group form-group-submit">
     <div class="col-form-fields col-12">
         <div class="row g-3">

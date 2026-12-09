@@ -2078,10 +2078,49 @@ class ShoppingCartController extends BaseController
         return $response;
     }
 
+    /**
+     * What the order confirmation page shows, as one value: the order type and the delivery address.
+     * The page posts it back with the order, and process() refuses the order if the cart has changed since.
+     * Built from named fields because the cart in the session comes from several queries that select
+     * different address fields.
+     */
+    public function checkout_state()
+    {
+        $address = $this->get_delivery_address();
+        $state = [$this->get_postage_data()->method ?? ''];
+
+        foreach (['company', 'firstName', 'middleName', 'lastName', 'street', 'number', 'numberExtension', 'postalCode', 'city', 'country'] as $field)
+            $state[] = trim((string) ($address->$field ?? ''));
+
+        return md5(wp_json_encode($state));
+    }
+
     public function process($order_data)
     {
         if (!$this->cart)
             $this->init_cart();
+
+        // All tabs and windows of one account share a cart. If another one changed the order type or the
+        // delivery address after this confirmation page was shown, the order went out with values the shopper
+        // never saw: a dropshipment address on a regular order. Compare with the cart as Propeller holds it now.
+        // Templates that don't post checkout_state skip the check.
+        if (isset($order_data['checkout_state'])) {
+            $cart_data = $this->get_user_cart($this->cart_id);
+
+            if (is_object($cart_data))
+                $this->postprocess($cart_data);
+
+            if (!hash_equals($this->checkout_state(), (string) $order_data['checkout_state'])) {
+                $postprocess = new stdClass();
+                $postprocess->error = true;
+                $postprocess->message = __('Your order was changed in another window or tab. Reload this page and check your order before you place it.', 'propeller-ecommerce-v2');
+
+                $this->response = new stdClass();
+                $this->response->postprocess = $postprocess;
+
+                return $this->response;
+            }
+        }
 
         // array_filter drops the empty entry explode() yields for a blank setting:
         // explode(',', '') returns [''], never [], so a bare count() check below would
@@ -2505,6 +2544,27 @@ class ShoppingCartController extends BaseController
         } catch (Exception $ex) {
             propel_log("Error updating cart invoice address: " . $ex->getMessage());
         }
+
+        try {
+            if (is_object($deliveryAddress)) {
+                $deliveryAddress->type = AddressTypeCart::DELIVERY;
+
+                $this->update_address((array) $deliveryAddress);
+            }
+        } catch (Exception $ex) {
+            propel_log("Error updating cart delivery address: " . $ex->getMessage());
+        }
+    }
+
+    public function set_user_default_delivery_address()
+    {
+        if (!UserController::is_propeller_logged_in())
+            return;
+
+        $address_controller = new AddressController();
+        $address_controller->set_user();
+
+        $deliveryAddress = $address_controller->get_default_address(AddressType::DELIVERY);
 
         try {
             if (is_object($deliveryAddress)) {

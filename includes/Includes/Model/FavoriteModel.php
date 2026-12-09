@@ -284,6 +284,12 @@ class FavoriteModel extends BaseModel
             $gqls[] = "
                 favRemoveList_$index: favoriteListRemoveItems(id: \$list_id_$index input: \$list_args) {
                     id
+                    products(input: {categoryId: \$categoryId}) {
+                        itemsFound
+                    }
+                    clusters(input: {categoryId: \$categoryId}) {
+                        itemsFound
+                    }
                 }
             ";
 
@@ -300,6 +306,7 @@ class FavoriteModel extends BaseModel
             mutation WPFavoriteListsRemoveProduct(
                 $ids_arg_defs
                 \$list_args: FavoriteListsItemsInput!
+                \$categoryId: Int
             ) {
                 $queries
             }
@@ -311,6 +318,7 @@ class FavoriteModel extends BaseModel
             $ids_vals,
             [
                 'list_args' => $list_args,
+                'categoryId' => defined('PROPELLER_BASE_CATALOG') ? (int) PROPELLER_BASE_CATALOG : null,
             ]
         );
 

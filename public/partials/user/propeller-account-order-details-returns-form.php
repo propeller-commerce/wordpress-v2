@@ -123,7 +123,7 @@ foreach ($order->items as $item) {
                                             <?php if (isset($childrenMap[$item->id])) { ?>
                                                 <?php foreach ($childrenMap[$item->id] as $child) { ?>
                                                     <div>
-                                                        <?php echo esc_html($child->quantity . __(' x', 'propeller-ecommerce-v2')); ?>
+                                                        <?php echo esc_html($child->quantity . ' ' . __('x', 'propeller-ecommerce-v2')); ?>
                                                         <?php echo esc_html(is_null($child->product) ? $child->name : $child->product->get_name()); ?>
                                                         (<?php echo esc_html(PropellerHelper::currency()); ?> <?php echo esc_html(PropellerHelper::formatPrice($child->priceTotal)); ?>)
                                                     </div>
@@ -250,11 +250,11 @@ foreach ($order->items as $item) {
             </div>
             <div class="modal-body propel-modal-body text-start" id="propel_modal_body">
                 <p>
-                    <?php echo esc_html(__('You will receive a confirmation email at ', 'propeller-ecommerce-v2')); ?> <span class="return-email"></span>
-                    <?php echo esc_html(__('We will contact you as soon as possible about the further processing of your return for order number ', 'propeller-ecommerce-v2')); ?>
+                    <?php echo esc_html(__('You will receive a confirmation email at', 'propeller-ecommerce-v2')); ?> <span class="return-email"></span>
+                    <?php echo esc_html(__('We will contact you as soon as possible about the further processing of your return for order number', 'propeller-ecommerce-v2')); ?>
                     <span class="return-order"></span>.
                 </p>
-                <p><?php echo esc_html(__('For more information about the return process, please call us on 088-7863536. ', 'propeller-ecommerce-v2')); ?> </p>
+                <p><?php echo esc_html(__('For more information about the return process, please call us on 088-7863536.', 'propeller-ecommerce-v2')); ?> </p>
                 <div class="row propel-modal-footer">
                     <div class="col-12">
                         <button type="button" class="btn-modal btn-cancel" data-bs-dismiss="modal"><?php echo esc_html(__('Close', 'propeller-ecommerce-v2')); ?></button>

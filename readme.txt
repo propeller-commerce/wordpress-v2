@@ -3,7 +3,7 @@ Contributors: Propeller Ecommerce v2
 Tags: b2b, ecommerce, propeller, graphql, wholesale
 Requires at least: 6.2
 Tested up to: 7.1
-Stable tag: 1.3.0
+Stable tag: 1.4.0
 Requires PHP: 8.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -198,6 +198,19 @@ Visit the [Propeller Documentation](https://docs.propeller-commerce.com/) or con
 
 == Changelog ==
 
+= 1.4.0 =
+* Changed: seven texts no longer end in a space - "Synchronized valuesets:", the two Yoast sitemap notices, the three lines of the return confirmation and "This quote is no longer valid. Reason:"; after scanning for new translations, translate them again, as a translation of the old text no longer applies
+* Fixed: an order could go out with a delivery address the shopper never confirmed - continuing from a delivery step opened earlier in another tab switched the order type but kept the other type's address; changing the order type now resets the delivery address (the chosen invoice address is kept), and "Place order" is refused when the order type or delivery address changed after the confirmation page was shown
+* Fixed: the product count on a favorites list could drop to 0 after removing an item, until the page was reloaded; it now comes from the shop with every removal
+* Fixed: removing a product from several favorites lists at once reported the first list's result for every list, and adding or removing favorites wrote warnings to the PHP error log
+* Fixed: after going to another page of a favorites list, or adding a product from the list's own page, the "Remove from this list" and "Delete" dialogs opened without their buttons until the page was reloaded
+* Fixed: the greeting after signing in always read "Welcome" in English, with a double space before the name; it now uses the shop's translation of "Welcome"
+* Fixed: saving in the Translation Editor could empty other translations, such as "Welcome" and "I agree with the", and texts that begin or end with a space or contain HTML could not be saved at all; translations now keep their HTML and spacing as typed, and a valueset text that also appears elsewhere, such as a country name, is saved on its own
+* Fixed: synchronizing valuesets overwrote every translation file and the template with one language's file, kept only the last page of valuesets with the wrong language's texts, and filled the PHP error log; every valueset now appears once with each file's own language, and a sync that cannot reach the shop changes nothing
+* Fixed: when the chosen translation file was missing, the Translation Editor fell back to another one - saving ended in a critical error, publishing wrote a stray file, and a merge took another language's translations; it now asks for a translations file and changes nothing
+* Fixed: turning on "Apply Read/Write rules" for a page in Propeller > Pages now takes effect; its links (a favorites list, for example) answered "page not found" until the site's addresses were rebuilt some other way
+* Fixed: opening a wp-admin page no longer makes WordPress rebuild all of the shop's addresses twice
+
 = 1.3.0 =
 * Security: a machine page under My installations could show another company's machine of the same name, and its spare parts; a machine is now found by its full address within the shopper's own installations
 * Added: a cart line discounted by a promotion now carries that promotion's name, the pieces it covers and the discount per piece, so a shop's templates can show the price before and after it; the plugin's own cart pages are unchanged
@@ -285,6 +298,12 @@ Visit the [Propeller Documentation](https://docs.propeller-commerce.com/) or con
 * WordPress Multisite support
 
 == Upgrade Notice ==
+
+= 1.4.0 =
+Recommended for all sites: an order could go out to a delivery address the
+shopper never confirmed. Also fixes Translation Editor saves and valueset syncs
+that overwrote translations. Seven texts lost a trailing space; translate them
+again after scanning.
 
 = 1.3.0 =
 Recommended for sites using My installations: a machine page could show another

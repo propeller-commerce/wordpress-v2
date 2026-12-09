@@ -75,8 +75,9 @@
                     }, 100);
                     
                     if (response.success) {
-                        // Dispose and remove existing delete favorite modals to prevent duplicates
-                        $('[id^="delete_favorite_"]').each(function() {
+                        // Dispose and remove the per-item delete modals to prevent duplicates. Only .modal: the bulk
+                        // and list delete forms share the id prefix and are not re-rendered.
+                        $('.modal[id^="delete_favorite_"]').each(function() {
                             var modalInstance = bootstrap.Modal.getInstance(this);
                             if (modalInstance) {
                                 modalInstance.dispose();
@@ -231,24 +232,6 @@
                 $('#renameList').modal('hide');
             }
         },
-        create_fav_list: function() {
-            Propeller.Ajax.call({
-                url: PropellerHelper.ajax_url,
-                method: 'POST',
-                data: {
-                    action: 'propel_create_favorite_list',
-                    listName: $('#listNameval').val()
-                },
-                // loading: el,
-                success: function(data, msg, xhr) {
-                    if (typeof data.id != 'undefined')
-                        window.location.reload();
-                },
-                error: function() {
-                    console.log('error', arguments);
-                }
-            });
-        },
         delete_favorite_list: function(event) {
             event.preventDefault();
 
@@ -379,8 +362,10 @@
 
                 if (deleteCount > 0) {
                     setTimeout(function() {
-                        var currentTotal = parseInt($('.favorite-products-count').data('total')) || parseInt($('.favorite-products-count').html()) || 0;
-                        var newTotal = Math.max(0, currentTotal - deleteCount);
+                        // Prefer the server's count; the arithmetic stays for overridden delete handlers that don't send it.
+                        var newTotal = typeof data.total_count !== 'undefined'
+                            ? parseInt(data.total_count)
+                            : Math.max(0, (parseInt($('.favorite-products-count').data('total')) || parseInt($('.favorite-products-count').html()) || 0) - deleteCount);
                         $('.favorite-products-count').data('total', newTotal);
                         $('.favorite-products-count').html(newTotal);
                         
@@ -640,7 +625,7 @@
                                         var isDuplicate = false;
                                         
                                         if (typeof data.content !== 'undefined') {
-                                            $('[id^="delete_favorite_"]').each(function() {
+                                            $('.modal[id^="delete_favorite_"]').each(function() {
                                                 var modalInstance = bootstrap.Modal.getInstance(this);
                                                 if (modalInstance) {
                                                     modalInstance.dispose();
@@ -700,10 +685,4 @@
         },
     };
 
-    $( "#newfavlistcreate" ).off('click').on( "click", function() {
-        $("#newfavlistcreate").addClass('button--loading');
-        $("#newfavlistcreate").prop('disabled', true);
-        Propeller.User.create_fav_list();
-    });
-    
 }(window.jQuery, window, document));
