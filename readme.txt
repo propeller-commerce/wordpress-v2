@@ -2,8 +2,8 @@
 Contributors: Propeller Ecommerce v2
 Tags: b2b, ecommerce, propeller, graphql, wholesale
 Requires at least: 6.2
-Tested up to: 7.1
-Stable tag: 1.4.0
+Tested up to: 7.2
+Stable tag: 1.5.0
 Requires PHP: 8.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -198,6 +198,16 @@ Visit the [Propeller Documentation](https://docs.propeller-commerce.com/) or con
 
 == Changelog ==
 
+= 1.5.0 =
+* Added: the Google Ads click ID (gclid, gbraid or wbraid) that Google keeps in the page address when a visitor declines cookies is now carried through checkout and the payment provider to the thank-you page, so a purchase can still be attributed to the ad click; nothing is stored
+* Fixed: an order from a cart started some time ago could go out without the shopper's reference and notes - the shop refused the cart's old delivery date and placed the order anyway; a delivery date that has passed is now replaced by today's, and an order whose details can't be saved is no longer placed
+* Fixed: reloading the thank-you page, or opening it again later, sent the purchase to Google Analytics again; it is now sent once, on the first visit after the order is placed
+* Fixed: a paid order was never counted in Google Analytics when the shopper came back before the payment provider confirmed the payment; the "payment is being processed" page now waits for the confirmation and continues to the thank-you page
+* Fixed: a quote request was counted as a purchase in Google Analytics
+* Fixed: the price and availability filters were missing from a category, search or machine page whose products have no filterable properties
+* Fixed: the PDF of a quote outside the standard quote status was printed as an order confirmation; quotes now download with the quote layout, from a "Quote (PDF)" button
+* Fixed: a quote request offered an order confirmation PDF; it no longer shows a PDF button
+
 = 1.4.0 =
 * Changed: seven texts no longer end in a space - "Synchronized valuesets:", the two Yoast sitemap notices, the three lines of the return confirmation and "This quote is no longer valid. Reason:"; after scanning for new translations, translate them again, as a translation of the old text no longer applies
 * Fixed: an order could go out with a delivery address the shopper never confirmed - continuing from a delivery step opened earlier in another tab switched the order type but kept the other type's address; changing the order type now resets the delivery address (the chosen invoice address is kept), and "Place order" is refused when the order type or delivery address changed after the confirmation page was shown
@@ -298,6 +308,12 @@ Visit the [Propeller Documentation](https://docs.propeller-commerce.com/) or con
 * WordPress Multisite support
 
 == Upgrade Notice ==
+
+= 1.5.0 =
+Recommended for all sites: an order could be placed without the shopper's
+reference and notes. Also sends each purchase to Google Analytics once, keeps
+Google Ads click IDs through the payment, shows the price and stock filters on
+every listing and downloads quotes as quotes.
 
 = 1.4.0 =
 Recommended for all sites: an order could go out to a delivery address the

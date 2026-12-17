@@ -634,7 +634,7 @@ class PropellerFrontend
     public function payment_processed()
     {
 
-        $this->assets()->std_requires_asset('propeller-checkout');
+        $this->assets()->std_requires_asset(['propeller-checkout', 'propeller-payment-status']);
 
         $paymentController = new PaymentController();
 

@@ -9,6 +9,48 @@ A shorter, user-facing summary of each release also appears under
 `== Changelog ==` in `readme.txt`, which is what the WordPress plugin directory
 and the update screen display.
 
+## [1.5.0] - 2026-12-17
+
+### Added
+
+- **Google Ads click IDs survive the payment.** When a visitor declines
+  cookies, Google keeps the ad click ID (gclid, gbraid or wbraid) in the page
+  address instead. The shop dropped it at "Place order", so a purchase paid
+  through the payment provider reached the thank-you page without it and could
+  not be attributed to the ad. It is now carried through checkout, the payment
+  provider and back to the thank-you page. Nothing is stored.
+
+### Fixed
+
+- **An order keeps the reference and notes the shopper entered.** A cart
+  keeps the delivery date it was started with, and once that date had passed
+  far enough the shop refused the order details at "Place order" - and placed
+  the order anyway, without the reference and notes. A delivery date that has
+  passed is now replaced by the current date. If the order details still can't
+  be saved, the order is not placed and the shopper sees "Your order details
+  could not be saved, so your order was not placed. Please try again."
+- **A purchase is sent to Google Analytics once.** Reloading the thank-you
+  page, or opening it again later, sent the purchase again. It is now sent only
+  on the first visit after the order is placed.
+- **A paid order is no longer missed when the payment provider confirms
+  late.** A shopper who came back before the payment was confirmed stayed on
+  the "payment is being processed" page, and the purchase was never sent to
+  Google Analytics. The page now checks the payment for about three minutes and
+  continues to the thank-you page as soon as it is confirmed.
+- **A quote request is no longer counted as a purchase** in Google Analytics.
+- **The price and availability filters show on every product listing.** On a
+  category, a search or a machine page whose products have no filterable
+  properties, the filter column was empty, so shoppers could not narrow the
+  list by price or by what is in stock. Both filters now show there too.
+- **A quote downloads as a quote.** The PDF button on a quote that is not in
+  the standard quote status printed the order confirmation instead of the
+  quote, under an "Order Confirmation (PDF)" label. Every quote now downloads
+  with the quote layout and its button reads "Quote (PDF)", whatever its status
+  is called; orders are unchanged.
+- **A quote request has no PDF button.** Its details page offered an order
+  confirmation for a request that is not an order yet. The button is gone from
+  quote requests; orders and quotes keep theirs.
+
 ## [1.4.0] - 2026-12-09
 
 ### Changed

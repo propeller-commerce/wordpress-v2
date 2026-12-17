@@ -10,6 +10,9 @@ $AjaxOrder = class_exists($ref, true)
 add_action('wp_ajax_propel_change_order_status', array($AjaxOrder, 'change_order_status'));
 add_action('wp_ajax_nopriv_propel_change_order_status', array($AjaxOrder, 'change_order_status'));
 
+add_action('wp_ajax_propel_check_payment_status', array($AjaxOrder, 'check_payment_status'));
+add_action('wp_ajax_nopriv_propel_check_payment_status', array($AjaxOrder, 'check_payment_status'));
+
 add_action('wp_ajax_propel_get_orders', array($AjaxOrder, 'get_orders'));
 add_action('wp_ajax_nopriv_propel_get_orders', array($AjaxOrder, 'get_orders'));
 

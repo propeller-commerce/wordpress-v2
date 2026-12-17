@@ -857,6 +857,16 @@ class PropellerAssets
 					]
 				],
 
+				'propeller-payment-status' => [
+					'js' => [
+						'src'  => 'src/payment-status.js',
+						'deps' => [
+							'propeller-global',
+							'propeller-ajax'
+						]
+					]
+				],
+
 				'propeller-product'               => [
 					'js' => [
 						'src'  => 'src/product.js',

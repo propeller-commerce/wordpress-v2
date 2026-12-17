@@ -156,4 +156,50 @@ class PropellerUtils
 		parse_str($query_string, $vars);
 		return http_build_query($vars);
 	}
+
+	/**
+	 * Ad click IDs (URL passthrough) to carry through checkout and the payment provider.
+	 *
+	 * @param array|null $query Query vars, defaults to the referer's query string
+	 *
+	 * @return array
+	 */
+	public static function get_passthrough_params($query = null)
+	{
+		if (null === $query) {
+			$query   = [];
+			$referer = wp_get_referer();
+
+			if ($referer) {
+				$query_string = wp_parse_url($referer, PHP_URL_QUERY);
+
+				if ($query_string)
+					wp_parse_str($query_string, $query);
+			}
+		}
+
+		$names = (array) apply_filters('propel_passthrough_query_params', ['gclid', 'gbraid', 'wbraid']);
+
+		$params = [];
+
+		foreach ($names as $name) {
+			$name = (string) $name;
+
+			if (isset($query[$name]) && is_string($query[$name]) && preg_match('/^[A-Za-z0-9._-]{1,512}$/', $query[$name]))
+				$params[$name] = $query[$name];
+		}
+
+		return $params;
+	}
+
+	/**
+	 * @param string $url
+	 * @param array  $params From get_passthrough_params()
+	 *
+	 * @return string
+	 */
+	public static function add_passthrough_params($url, $params)
+	{
+		return empty($params) ? $url : add_query_arg($params, $url);
+	}
 }

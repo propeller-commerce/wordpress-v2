@@ -171,6 +171,32 @@ class OrderModel extends BaseModel
         return $return;
     }
 
+    public function get_order_payment_status($order_id)
+    {
+        $gql = '
+            query WPOrderPaymentStatusQuery(
+                $order_id: Int
+            ){
+                order(orderId: $order_id) {
+                    id
+                    userId
+                    status
+                    paymentData {
+                        status
+                    }
+                }
+            }
+        ';
+
+        $return = new stdClass();
+        $return->query = $gql;
+        $return->variables = [
+            'order_id' => $order_id
+        ];
+
+        return $return;
+    }
+
     public function get_order_minimal($order_args, $images_args, $language)
     {
         $product_track_attributes = self::product_track_attributes();
@@ -298,6 +324,48 @@ class OrderModel extends BaseModel
                     base64
                     contentType
                     fileName
+                }
+            }
+        ';
+
+        $return = new stdClass();
+        $return->query = $gql;
+        $return->variables = $order_args;
+
+        return $return;
+    }
+
+    public function get_quote_pdf($order_args)
+    {
+        $gql = '
+            query WPQuotePdf(
+                $orderId: Int!
+            ){
+                quoteGetPDF(orderId: $orderId) {
+                    base64
+                    contentType
+                    fileName
+                }
+            }
+        ';
+
+        $return = new stdClass();
+        $return->query = $gql;
+        $return->variables = $order_args;
+
+        return $return;
+    }
+
+    public function get_order_status_type($order_args)
+    {
+        $gql = '
+            query WPOrderStatusTypeQuery(
+                $orderId: Int
+            ){
+                order(orderId: $orderId) {
+                    orderStatus {
+                        orderType
+                    }
                 }
             }
         ';

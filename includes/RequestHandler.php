@@ -10,6 +10,7 @@ use Propeller\Includes\Controller\FavoriteController;
 use Propeller\Includes\Controller\MachineController;
 use Propeller\Includes\Controller\OrderController;
 use Propeller\Includes\Controller\PageController;
+use Propeller\Includes\Controller\PaymentController;
 use Propeller\Includes\Controller\ProductController;
 use Propeller\Includes\Controller\SessionController;
 use Propeller\Includes\Controller\ShoppingCartController;
@@ -421,37 +422,10 @@ class RequestHandler
                             propel_log(print_r($order, true));
                             $propel['error_404'] = 'Page not found';
                         } else {
-                            $redirect_url = home_url();
-
-                            switch ($order->paymentData->status) {
-                                case PaymentStatuses::FAILED:
-                                    $redirect_url = home_url('/' . PageController::get_slug(PageType::PAYMENT_FAILED_PAGE)) . '?order_id=' . $_GET['order_id'];
-
-                                    break;
-                                case PaymentStatuses::CANCELLED:
-                                    $redirect_url = home_url('/' . PageController::get_slug(PageType::PAYMENT_CANCELLED_PAGE)) . '?order_id=' . $_GET['order_id'];
-
-                                    break;
-                                case PaymentStatuses::AUTHORIZED:
-                                    $redirect_url = home_url('/' . PageController::get_slug(PageType::PAYMENT_AUTHORIZATION_CONFIRMED_PAGE)) . '?order_id=' . $_GET['order_id'];
-
-                                    break;
-                                case PaymentStatuses::EXPIRED:
-                                    $redirect_url = home_url('/' . PageController::get_slug(PageType::PAYMENT_EXPIRED_PAGE)) . '?order_id=' . $_GET['order_id'];
-
-                                    break;
-                                case PaymentStatuses::PENDING:
-                                case PaymentStatuses::OPEN:
-                                case PaymentStatuses::UNKNOWN:
-                                case PaymentStatuses::EMPTY:
-                                    $redirect_url = home_url('/' . PageController::get_slug(PageType::PAYMENT_PROCESSED_PAGE)) . '?order_id=' . $_GET['order_id'];
-
-                                    break;
-                                case PaymentStatuses::PAID:
-                                    $redirect_url = home_url('/' . PageController::get_slug(PageType::THANK_YOU_PAGE)) . '?order_id=' . $_GET['order_id'];
-
-                                    break;
-                            }
+                            $redirect_url = PropellerUtils::add_passthrough_params(
+                                PaymentController::get_payment_result_url($order->paymentData->status, (int) $_GET['order_id']),
+                                PropellerUtils::get_passthrough_params($_GET)
+                            );
 
                             wp_safe_redirect($redirect_url);
                             die;

@@ -2153,18 +2153,25 @@ class ShoppingCartController extends BaseController
             'method' => $postageData->method
         ];
 
+        // A cart keeps the delivery date it was started with, and Propeller refuses a date before its own
+        // cut-off, which lies in the recent past. That failed the whole update below, and the order went out
+        // without the shopper's reference. A date that has passed becomes now.
         if ($postageData->requestDate)
-            $postage_data_arr['requestDate'] = $postageData->requestDate;
+            $postage_data_arr['requestDate'] = strtotime($postageData->requestDate) < time()
+                ? gmdate('Y-m-d\TH:i:s.000\Z')
+                : $postageData->requestDate;
         if ($postageData->price > 0)
             $postage_data_arr['price'] = $postageData->price;
         if ($postageData->carrier)
             $postage_data_arr['carrier'] = $postageData->carrier;
 
+        $updated = null;
+
         if ($order_data['status'] == OrderStatus::ORDER_STATUS_NEW) {
             // $payment = $this->get_payment_data();
             // $payment->method = $order_data['payMethod'];
 
-            $this->update(
+            $updated = $this->update(
                 $payment_data_arr,
                 $postage_data_arr,
                 $order_data['notes'],
@@ -2173,7 +2180,7 @@ class ShoppingCartController extends BaseController
                 $this->cart->extra4
             );
         } else if ($order_data['status'] == OrderStatus::ORDER_STATUS_REQUEST) {
-            $this->update(
+            $updated = $this->update(
                 $payment_data_arr,
                 $postage_data_arr,
                 $order_data['notes'],
@@ -2183,6 +2190,19 @@ class ShoppingCartController extends BaseController
             );
 
             $is_request = true;
+        }
+
+        // The order details never reached the cart (an API error, or a value Propeller refused). Placing the
+        // order anyway sent it out without them.
+        if ($updated && property_exists($updated, 'error')) {
+            $postprocess = new stdClass();
+            $postprocess->error = true;
+            $postprocess->message = __('Your order details could not be saved, so your order was not placed. Please try again.', 'propeller-ecommerce-v2');
+
+            $this->response = new stdClass();
+            $this->response->postprocess = $postprocess;
+
+            return $this->response;
         }
 
         // var_dump($this->cart);
@@ -2221,7 +2241,10 @@ class ShoppingCartController extends BaseController
             $order_data = $orderController->get_order_minimal($cartData->cartOrderId);
 
             $payment_controller = new PaymentController();
-            $redirect_url = $this->buildUrl('', PageController::get_slug(PageType::THANK_YOU_PAGE)) . '?order_id=' . $cartData->cartOrderId;
+
+            $passthrough_params = PropellerUtils::get_passthrough_params();
+
+            $redirect_url = PropellerUtils::add_passthrough_params($this->buildUrl('', PageController::get_slug(PageType::THANK_YOU_PAGE)) . '?order_id=' . $cartData->cartOrderId, $passthrough_params);
 
             if (!in_array($payMethod, $default_paymethods) && $payment_controller->has_providers() && !$is_request) {
                 $debtor_id = UserController::get_debtor_id();
@@ -2232,8 +2255,8 @@ class ShoppingCartController extends BaseController
                     "order_id" => $cartData->cartOrderId,
                     "amount" => sprintf("%.2F", number_format($order_data->total->net, 2, '.', '')),
                     "currency" => "EUR",    // TODO: check how to make this dynamic
-                    "redirect_url" => $this->buildUrl(PageController::get_slug(PageType::PAYMENT_CHECK_PAGE), '') . '?order_id=' . $cartData->cartOrderId,
-                    "cancel_url" => $this->buildUrl(PageController::get_slug(PageType::PAYMENT_CANCELLED_PAGE), '') . '?order_id=' . $cartData->cartOrderId,
+                    "redirect_url" => PropellerUtils::add_passthrough_params($this->buildUrl(PageController::get_slug(PageType::PAYMENT_CHECK_PAGE), '') . '?order_id=' . $cartData->cartOrderId, $passthrough_params),
+                    "cancel_url" => PropellerUtils::add_passthrough_params($this->buildUrl(PageController::get_slug(PageType::PAYMENT_CANCELLED_PAGE), '') . '?order_id=' . $cartData->cartOrderId, $passthrough_params),
                     "description" => "Order $cartData->cartOrderId | " . $debtor_id . " - payment",
                     "user_data" => UserController::is_propeller_logged_in() ? SessionController::get(PROPELLER_USER_DATA) : null,
                     "cart" => SessionController::get(PROPELLER_CART),

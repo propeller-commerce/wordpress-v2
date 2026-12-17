@@ -175,6 +175,15 @@ class OrderController extends BaseController
 
     public function order_details_pdf($order)
     {
+        $order_type = is_object($order) && isset($order->id) ? $this->order_type((int) $order->id) : null;
+
+        // A quote request is neither confirmed nor quoted yet, so there is no document to offer.
+        if ($order_type === 'REQUEST')
+            return;
+
+        // Labels the button for the document it downloads.
+        $is_quote = $order_type === 'QUOTATION';
+
         require $this->load_template('partials', '/user/propeller-account-order-details-pdf.php');
     }
 
@@ -672,10 +681,15 @@ class OrderController extends BaseController
         if ($user->userId != $order->userId)
             return $response;
 
-        $pdf_data = $this->get_pdf((int) $order_id);
+        $is_quote = $this->is_quote((int) $order_id);
+
+        if ($is_quote)
+            $response->message = __('Unable to download quote PDF', 'propeller-ecommerce-v2');
+
+        $pdf_data = $this->get_pdf((int) $order_id, $is_quote);
 
         if (!is_object($pdf_data) || empty($pdf_data->fileName) || empty($pdf_data->base64)) {
-            propel_log('orderGetPDF returned no document for order ' . (int) $order_id . ': ' . wp_json_encode($pdf_data));
+            propel_log(($is_quote ? 'quoteGetPDF' : 'orderGetPDF') . ' returned no document for order ' . (int) $order_id . ': ' . wp_json_encode($pdf_data));
 
             return $response;
         }
@@ -824,6 +838,15 @@ class OrderController extends BaseController
         return $orderData;
     }
 
+    public function get_order_payment_status($order_id)
+    {
+        $type = 'order';
+
+        $gql = $this->model->get_order_payment_status((int) $order_id);
+
+        return $this->query($gql, $type);
+    }
+
     public function get_invoices($invoices_args = [])
     {
         $type = 'orders';
@@ -861,13 +884,50 @@ class OrderController extends BaseController
         return $invoicesData;
     }
 
-    public function get_pdf($order_id)
+    /**
+     * A quote is printed with quoteGetPDF, an order with orderGetPDF; each uses its
+     * own document template. Leave $is_quote null to have the order looked up.
+     */
+    public function get_pdf($order_id, $is_quote = null)
     {
-        $type = 'orderGetPDF';
+        if ($is_quote === null)
+            $is_quote = $this->is_quote($order_id);
 
-        $gql = $this->model->get_pdf(['orderId' => $order_id]);
+        if ($is_quote)
+            return $this->query($this->model->get_quote_pdf(['orderId' => (int) $order_id]), 'quoteGetPDF');
 
-        return $this->query($gql, $type);
+        return $this->query($this->model->get_pdf(['orderId' => $order_id]), 'orderGetPDF');
+    }
+
+    /**
+     * The type of the order's status - ORDER, QUOTATION or REQUEST - rather than the
+     * status code, which tenants name themselves. A separate query, so that a key which
+     * cannot read the status fails only this lookup; null when it fails.
+     * Remembered per request: the order page renders the PDF button twice.
+     */
+    private function order_type($order_id)
+    {
+        static $types = [];
+
+        $order_id = (int) $order_id;
+
+        if (!array_key_exists($order_id, $types)) {
+            $order = $this->query($this->model->get_order_status_type(['orderId' => $order_id]), 'order');
+
+            $types[$order_id] = is_object($order) && isset($order->orderStatus->orderType)
+                ? $order->orderStatus->orderType
+                : null;
+        }
+
+        return $types[$order_id];
+    }
+
+    /**
+     * Whether the order is a quote. A failed lookup reads as an order.
+     */
+    private function is_quote($order_id)
+    {
+        return $this->order_type($order_id) === 'QUOTATION';
     }
 
     public function change_status($data, $return_response = false, $is_quote_request = false)
@@ -932,7 +992,10 @@ class OrderController extends BaseController
 
             FlashController::add(PROPELLER_ORDER_PLACED, (int) $data['order_id']);
 
-            $postprocess->redirect = esc_url_raw(add_query_arg(['order_id' => $data['order_id']], $this->buildUrl(PageController::get_slug(PageType::THANK_YOU_PAGE), '')));
+            $postprocess->redirect = esc_url_raw(PropellerUtils::add_passthrough_params(
+                add_query_arg(['order_id' => $data['order_id']], $this->buildUrl(PageController::get_slug(PageType::THANK_YOU_PAGE), '')),
+                PropellerUtils::get_passthrough_params()
+            ));
             $postprocess->status = true;
 
             $response->postprocess = $postprocess;

@@ -44,8 +44,10 @@ class FilterController extends BaseController {
 
         $tmp_filters[] = $stock_filter;
 
-        if ($attrs)
-            $this->attr_filters = array_merge($tmp_filters, $attrs->get_non_empty_attrs());
+        // Price and stock do not come from attributes, so keep them when there are none.
+        $this->attr_filters = $attrs
+            ? array_merge($tmp_filters, $attrs->get_non_empty_attrs())
+            : $tmp_filters;
         
         $this->categorize();
     }

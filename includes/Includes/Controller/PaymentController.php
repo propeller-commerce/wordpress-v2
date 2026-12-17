@@ -4,11 +4,19 @@ namespace Propeller\Includes\Controller;
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
+use Propeller\Includes\Enum\OrderStatus;
 use Propeller\Includes\Enum\PageType;
 use Propeller\Includes\Enum\PaymentStatuses;
 use stdClass;
 
 class PaymentController extends BaseController {
+    const PENDING_STATUSES = [
+        PaymentStatuses::PENDING,
+        PaymentStatuses::OPEN,
+        PaymentStatuses::UNKNOWN,
+        PaymentStatuses::EMPTY,
+    ];
+
     public $providers = [];
 
     public function __construct() {
@@ -33,13 +41,81 @@ class PaymentController extends BaseController {
 
         require $this->load_template('partials', '/payment/propeller-payment-success.php');
         
-        if ($this->analytics) {
+        if ($this->analytics && $this->should_track_purchase($order)) {
             $this->analytics->setData($order);
 
             apply_filters('propel_ga4_fire_event', 'purchase');
         }
 
         return ob_get_clean();
+    }
+
+    // Only the first view after placing the order counts, so a reload does not send the purchase again
+    private function should_track_purchase($order) {
+        if (!is_object($order) || !isset($order->id))
+            return false;
+
+        if ((int) FlashController::get(PROPELLER_ORDER_PLACED) !== (int) $order->id)
+            return false;
+
+        if (isset($order->status) && $order->status == OrderStatus::ORDER_STATUS_REQUEST) {
+            FlashController::remove(PROPELLER_ORDER_PLACED);
+
+            return false;
+        }
+
+        // Unconfirmed provider payment: keep the flag for the view after confirmation
+        $method = isset($order->paymentData->method) ? (string) $order->paymentData->method : '';
+        $status = isset($order->paymentData->status) ? $order->paymentData->status : '';
+
+        $default_paymethods = array_values(array_filter(array_map('trim', explode(',', (string) PROPELLER_ONACCOUNT_PAYMENTS)), 'strlen'));
+
+        if ($method !== '' && !in_array($method, $default_paymethods) && $status !== PaymentStatuses::PAID)
+            return false;
+
+        FlashController::remove(PROPELLER_ORDER_PLACED);
+
+        return (bool) apply_filters('propel_ga4_track_purchase', true, $order);
+    }
+
+    public static function is_pending_status($status) {
+        return in_array((string) $status, self::PENDING_STATUSES, true);
+    }
+
+    public static function get_payment_result_url($status, $order_id) {
+        switch ($status) {
+            case PaymentStatuses::FAILED:
+                $page_type = PageType::PAYMENT_FAILED_PAGE;
+
+                break;
+            case PaymentStatuses::CANCELLED:
+                $page_type = PageType::PAYMENT_CANCELLED_PAGE;
+
+                break;
+            case PaymentStatuses::AUTHORIZED:
+                $page_type = PageType::PAYMENT_AUTHORIZATION_CONFIRMED_PAGE;
+
+                break;
+            case PaymentStatuses::EXPIRED:
+                $page_type = PageType::PAYMENT_EXPIRED_PAGE;
+
+                break;
+            case PaymentStatuses::PENDING:
+            case PaymentStatuses::OPEN:
+            case PaymentStatuses::UNKNOWN:
+            case PaymentStatuses::EMPTY:
+                $page_type = PageType::PAYMENT_PROCESSED_PAGE;
+
+                break;
+            case PaymentStatuses::PAID:
+                $page_type = PageType::THANK_YOU_PAGE;
+
+                break;
+            default:
+                return home_url();
+        }
+
+        return home_url('/' . PageController::get_slug($page_type)) . '?order_id=' . (int) $order_id;
     }
 
     public function payment_failed() {
@@ -58,7 +134,11 @@ class PaymentController extends BaseController {
         ob_start();
 
         require $this->load_template('partials', '/payment/propeller-payment-processed.php');
-        
+
+        // Polled by payment-status.js. Printed here, not in the template, so template overrides keep it
+        if (is_object($order) && isset($order->id, $order->paymentData->status) && self::is_pending_status($order->paymentData->status))
+            echo '<span hidden data-propel-payment-status="' . esc_attr((string) (int) $order->id) . '"></span>';
+
         return ob_get_clean();
     }
 
